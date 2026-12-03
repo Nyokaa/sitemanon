@@ -118,7 +118,7 @@ export const PRESTATIONS: Prestation[] = [
     description:
       "Commence par une manucure russe (cuticules travaillées pour un rendu net), puis base, couleur de votre choix et finition brillante.",
     dureeMin: 90,
-    prixCents: 7500,
+    prixCents: 7000,
     options: POSE,
   },
   {
@@ -148,7 +148,7 @@ export const PRESTATIONS: Prestation[] = [
     description:
       "Manucure russe et remplissage de la repousse d'une pose gel existante, y compris réalisée par une autre prothésiste si son état le permet.",
     dureeMin: 105,
-    prixCents: 11000,
+    prixCents: 10500,
     options: POSE,
   },
   {

@@ -22,7 +22,7 @@ export const SITE = {
   instagramUrl: "https://www.instagram.com/manonjeanpert/",
   facebookUrl: "https://www.facebook.com/",
   googleRating: 4.9,
-  googleReviewCount: 64,
+  googleReviewCount: 65,
   googleReviewsUrl:
     "https://www.google.com/search?sca_esv=f746b67cbf3d13a5&q=Manon+Jeanpert+Proth%C3%A9siste+ongulaire+%C3%A0+Lyon+6+Avis&stick=H4sIAAAAAAAAAONgkxI2NzYxsbSwMLKwMDA1MzW2MDe22MDI-IrRwjcxLz9PwSs1Ma8gtahE4VHDZIWAovySjMMrizOLS1IV8vPSS3MSM4tSFQ4vUPCpBKo1U3AsyyxexEq2VgDdV8jkkAAAAA&rldimm=7344988288056538738&tbm=lcl",
   hours: [
@@ -48,7 +48,7 @@ export const SERVICES = [
     description:
       "Pose semi-permanente sur ongles naturels, finition impeccable, tenue jusqu'à 4 semaines.",
     duration: "1 h 30",
-    price: "75 €",
+    price: "70 €",
     highlight: true,
   },
   {
@@ -66,7 +66,7 @@ export const SERVICES = [
     description:
       "Entretien de votre pose existante toutes les 3 à 4 semaines, pour un résultat toujours net.",
     duration: "1 h 45",
-    price: "110 €",
+    price: "105 €",
     highlight: true,
   },
   {
