@@ -1,8 +1,8 @@
 // Catalogue des prestations reservables en ligne.
 //
-// Recopie de la page Planity de Manon, qui fait foi pour les prix et les
-// durees (releve du 11 novembre 2026). Planity n'ayant pas d'API, rien ne
-// synchronise les deux : un prix change sur Planity doit etre change ici.
+// Prix et textes donnes par Manon (3 decembre 2026). Planity n'ayant pas
+// d'API, rien ne synchronise les deux : un prix change sur Planity doit
+// etre change ici.
 //
 // Module PUR : aucune entree-sortie, testable sans rien monter.
 
@@ -24,10 +24,27 @@ export type Prestation = {
   /** Supplements proposes avec cette prestation. */
   options: string[];
   /**
+   * Fiche detaillee, affichee quand la prestation est choisie. Textes de
+   * Manon (3 decembre 2026). dureeMin reste la duree reservee dans
+   * l'agenda : la plus longue de la fourchette annoncee.
+   */
+  detail?: Detail;
+  /**
    * Absente de la liste et muette pour le pixel : on n'y arrive que par son
    * adresse (/reserver/?prestation=...). Sert aux paiements d'essai.
    */
   cachee?: boolean;
+};
+
+export type Detail = {
+  /** Ce qui est compris : une phrase, ou une liste a puces. */
+  inclus: string | string[];
+  /** Precisions affichees sous « Inclus ». */
+  notes?: string[];
+  /** Duree annoncee, parfois une fourchette (« 1 h à 1 h 30 »). */
+  duree: string;
+  /** « Ce que vous y gagnez ». */
+  gain: string;
 };
 
 export type Option = {
@@ -47,8 +64,8 @@ export type Option = {
 
 export const CATEGORIES: { id: CategorieId; nom: string }[] = [
   { id: "mains", nom: "Mains" },
-  { id: "soins-mains", nom: "Soins des mains et de l'ongle" },
-  { id: "depose", nom: "Dépose" },
+  { id: "soins-mains", nom: "Soins japonais" },
+  { id: "depose", nom: "Déposes avec soin japonais" },
   { id: "pieds", nom: "Pieds" },
   { id: "epilation", nom: "Épilation" },
   { id: "regard", nom: "Beauté du regard" },
@@ -104,134 +121,196 @@ export const PRESTATIONS: Prestation[] = [
   {
     id: "diagnostic",
     categorie: "mains",
-    nom: "Diagnostic ongulaire personnalisé",
-    description:
-      "Vous ne savez pas quelle prestation choisir ? On analyse vos ongles et vos attentes pour trouver la technique la plus adaptée.",
+    nom: "Diagnostic ongulaire",
+    description: "Avant de poser quoi que ce soit, je prends le temps de comprendre vos ongles et ce que vous en attendez.",
     dureeMin: 30,
     prixCents: 1000,
     options: [],
+    detail: {
+      inclus: ["Vos attentes : résultat souhaité, longueur, forme, inspirations, occasion particulière, priorité (naturel, résistance, longueur ou esthétique), rythme d'entretien possible.", "Votre historique : poses déjà portées, tenue habituelle, problèmes rencontrés (décollements, casse, ongles amincis, réactions).", "Votre quotidien : métier, sport, contact avec l'eau ou les produits ménagers, habitudes qui fragilisent la pose.", "Les points santé utiles : traitement, changement hormonal récent, inflammation autour d'un ongle.", "L'observation de vos ongles : état de la plaque, surface, peau, bord libre, courbure, forme, pousse.", "La colorimétrie, si vous le souhaitez : les teintes qui vous mettent en valeur."],
+      notes: ["Vous pouvez le réserver seul, ou juste avant votre prestation. Dans ce cas, réservez le diagnostic et la prestation envisagée : l'acompte versé est déduit du prix de la prestation réalisée."],
+      duree: "30 min",
+      gain: "Une recommandation claire sur la bonne prestation, la bonne matière, la longueur et la forme adaptées à vos ongles. Vous évitez une pose qui ne tient pas ou qui les abîme.",
+    },
   },
   {
     id: "semi-permanent",
     categorie: "mains",
     nom: "Semi-permanent",
-    description:
-      "Commence par une manucure russe (cuticules travaillées pour un rendu net), puis base, couleur de votre choix et finition brillante.",
+    description: "Une couleur qui tient 4 semaines, sans abîmer vos ongles.",
     dureeMin: 90,
-    prixCents: 7000,
+    prixCents: 7500,
     options: POSE,
+    detail: {
+      inclus: "Analyse de vos ongles et de la tenue de votre dernière pose, manucure russe, renforcement si votre ongle en a besoin (fine couche de poudre acrylique et base aux fibres), pose de la couleur.",
+      notes: ["Le renforcement n'est jamais facturé en supplément. Je l'ajoute seulement quand votre ongle le demande."],
+      duree: "1 h à 1 h 30",
+      gain: "Une pose adaptée à vos ongles, pas un protocole standard, et une couleur nette jusqu'au rendez-vous suivant.",
+    },
   },
   {
     id: "gel-naturel",
     categorie: "mains",
     nom: "Gel sur ongles naturels",
-    description:
-      "Manucure russe, puis une structure en gel adaptée pour des ongles plus solides, avec un résultat naturel. Couleur de votre choix.",
+    description: "La solidité du gel, sur vos propres ongles, à leur longueur.",
     dureeMin: 90,
-    prixCents: 10000,
+    prixCents: 9500,
     options: POSE,
+    detail: {
+      inclus: "Analyse de la plaque de l'ongle pour adapter la technique, questions sur vos habitudes (mains dans l'eau, travail sur clavier, ongles qui cassent), manucure russe, renforcement à la poudre acrylique si nécessaire, couleur.",
+      duree: "1 h à 1 h 30",
+      gain: "Des ongles qui ne cassent plus, avec un rendu fin et naturel, parce que le gel est pensé pour vos ongles et votre quotidien.",
+    },
   },
   {
     id: "gel-rallongement",
     categorie: "mains",
-    nom: "Gel rallongement",
-    description:
-      "Manucure russe, puis un rallongement en gel pour gagner de la longueur ou corriger la forme. Couleur de votre choix.",
-    dureeMin: 115,
+    nom: "Pose complète gel (rallongement)",
+    description: "Des ongles longs, fins et élégants, construits pour durer.",
+    dureeMin: 120,
     prixCents: 13000,
     options: POSE,
+    detail: {
+      inclus: "Diagnostic de l'ongle et de vos habitudes, choix de la matière et de la technique de rallongement, manucure russe, pose, couleur.",
+      notes: ["Le diagnostic me permet de vous dire si la longueur souhaitée est adaptée à vos ongles. Si elle ne l'est pas, je vous le dis et je vous propose la bonne longueur."],
+      duree: "2 h",
+      gain: "Une longueur qui tient sans casser ni décoller, et des ongles naturels protégés en dessous.",
+    },
   },
   {
     id: "remplissage",
     categorie: "mains",
-    nom: "Remplissage",
-    description:
-      "Manucure russe et remplissage de la repousse d'une pose gel existante, y compris réalisée par une autre prothésiste si son état le permet.",
-    dureeMin: 105,
+    nom: "Remplissage gel",
+    description: "L'entretien de votre pose, toutes les 3 à 4 semaines.",
+    dureeMin: 120,
     prixCents: 10500,
     options: POSE,
+    detail: {
+      inclus: "Analyse de la tenue depuis la dernière pose, ajustement de la technique si besoin, manucure russe, remplissage, couleur.",
+      duree: "1 h 45 à 2 h",
+      gain: "Une pose qui s'améliore à chaque rendez-vous, parce que je corrige ce qui a moins bien tenu.",
+    },
   },
+  // Gommage et massage sont deja compris ou hors sujet : pas de Cocooning
+  // en option sur les soins japonais.
   {
     id: "rituel-japonais",
     categorie: "soins-mains",
     nom: "Rituel japonais complet",
-    description:
-      "Manucure japonaise, gommage, massage et hydratation des mains. Vous repartez avec une mini-box et vos conseils.",
+    description: "Vos ongles nus, nourris et brillants, sans vernis. Un vrai moment pour vos mains.",
     dureeMin: 75,
     prixCents: 10000,
-    // Gommage et massage sont deja compris : pas de Cocooning en option.
     options: [],
+    detail: {
+      inclus: "Manucure russe et manucure japonaise (une pâte nourrissante à base de cire est travaillée dans l'ongle, puis une poudre minérale est polie à la peau de chamois), gommage et massage des mains, mise en forme des ongles, épilation des doigts si vous le souhaitez.",
+      notes: ["Vous repartez avec une base de soin à appliquer chez vous autant que vous voulez, qui se retire au dissolvant doux."],
+      duree: "1 h 15",
+      gain: "Des mains douces, des ongles lisses avec un éclat naturel, et de quoi prolonger le soin chez vous.",
+    },
   },
   {
     id: "manucure-japonaise",
     categorie: "soins-mains",
     nom: "Manucure japonaise",
-    description:
-      "Nourrit, fortifie et redonne de l'éclat aux ongles naturels fragilisés ou après une dépose.",
+    description: "L'essentiel du rituel, pour des ongles nets et brillants sans vernis.",
     dureeMin: 60,
     prixCents: 7000,
-    // Gommage et massage sont deja compris : pas de Cocooning en option.
     options: [],
+    detail: {
+      inclus: "Manucure russe et manucure japonaise (pâte nourrissante, puis poudre minérale polie à la peau de chamois), mise en forme des ongles.",
+      notes: ["Sans gommage, sans massage et sans produit à emporter : c'est la différence avec le rituel complet."],
+      duree: "1 h",
+      gain: "Des ongles soignés et lumineux, au naturel, entre deux poses ou à la place d'une pose.",
+    },
   },
   {
     id: "depose-acrylique",
     categorie: "depose",
     nom: "Dépose porcelaine ou résine & soin japonais",
-    description:
-      "Retrait adapté à la matière, manucure complète puis manucure japonaise. Produit d'entretien offert (valeur 18 €).",
+    description: "Retirer votre pose sans abîmer vos ongles, puis leur rendre de l'éclat.",
     dureeMin: 120,
     prixCents: 13500,
     options: [],
+    detail: {
+      inclus: "Retrait de la matière en douceur, manucure russe complète (soin des cuticules, mise en forme), manucure japonaise.",
+      notes: ["Vous repartez avec un produit d'entretien d'une valeur de 18 € pour prendre soin de vos ongles chez vous."],
+      duree: "2 h",
+      gain: "Des ongles nets et soignés dès la sortie du studio, même sans nouvelle pose.",
+    },
   },
   {
     id: "depose-gel",
     categorie: "depose",
     nom: "Dépose gel & soin japonais",
-    description:
-      "Retrait du gel, manucure complète puis manucure japonaise. Produit d'entretien offert (valeur 18 €).",
+    description: "Retirer votre pose sans abîmer vos ongles, puis leur rendre de l'éclat.",
     dureeMin: 90,
     prixCents: 11500,
     options: [],
+    detail: {
+      inclus: "Retrait de la matière en douceur, manucure russe complète (soin des cuticules, mise en forme), manucure japonaise.",
+      notes: ["Vous repartez avec un produit d'entretien d'une valeur de 18 € pour prendre soin de vos ongles chez vous."],
+      duree: "1 h 30",
+      gain: "Des ongles nets et soignés dès la sortie du studio, même sans nouvelle pose.",
+    },
   },
   {
     id: "depose-semi",
     categorie: "depose",
     nom: "Dépose semi-permanent & soin japonais",
-    description:
-      "Retrait du semi-permanent, manucure complète puis manucure japonaise. Produit d'entretien offert (valeur 18 €).",
+    description: "Retirer votre pose sans abîmer vos ongles, puis leur rendre de l'éclat.",
     dureeMin: 75,
     prixCents: 10500,
     options: [],
+    detail: {
+      inclus: "Retrait de la matière en douceur, manucure russe complète (soin des cuticules, mise en forme), manucure japonaise.",
+      notes: ["Vous repartez avec un produit d'entretien d'une valeur de 18 € pour prendre soin de vos ongles chez vous."],
+      duree: "1 h 15",
+      gain: "Des ongles nets et soignés dès la sortie du studio, même sans nouvelle pose.",
+    },
   },
   {
     id: "pieds-semi",
     categorie: "pieds",
     nom: "Semi-permanent pieds",
-    description:
-      "Préparation des ongles, soin des cuticules et semi-permanent de la couleur de votre choix.",
-    dureeMin: 75,
+    description: "Des pieds nets et une couleur qui tient.",
+    dureeMin: 60,
     prixCents: 5000,
     options: [],
+    detail: {
+      inclus: "Vérification de l'état de vos ongles, pédicure russe, pose de la couleur.",
+      duree: "1 h",
+      gain: "Des ongles de pieds soignés jusqu'aux cuticules, pas seulement colorés.",
+    },
   },
   {
     id: "pieds-signature-semi",
     categorie: "pieds",
-    nom: "Soins signature + semi-permanent",
-    description:
-      "Soin complet des pieds (gommage, callosités, chaussons au gel vitaminé) suivi d'un semi-permanent.",
-    dureeMin: 150,
+    nom: "Soin signature pieds + semi-permanent",
+    description: "Le soin signature complet, terminé par une pose de couleur.",
+    dureeMin: 120,
     prixCents: 15000,
     options: [],
+    detail: {
+      inclus: "Tout le soin signature (patchs anti-callosités, chaussons hydratants, râpe, gommage, coupe, pédicure russe, crème) et la pose de semi-permanent.",
+      notes: ["Vous repartez avec vos chaussons hydratants, d'une valeur de 32 €, pour prolonger le soin chez vous."],
+      duree: "2 h",
+      gain: "Des pieds doux et des ongles colorés en un seul rendez-vous.",
+    },
   },
   {
     id: "pieds-signature",
     categorie: "pieds",
-    nom: "Soins signature",
-    description:
-      "Soin complet des pieds, sans vernis. Adapté aux talons fendillés et aux crevasses.",
-    dureeMin: 105,
+    nom: "Soin signature pieds",
+    description: "Le soin pour retrouver des pieds doux, callosités comprises.",
+    dureeMin: 90,
     prixCents: 12000,
     options: [],
+    detail: {
+      inclus: "Patchs anti-callosités enveloppés d'un film, puis chaussons à la gelée hydratante pendant le temps de pose. Ensuite râpe des pieds, gommage, coupe des ongles, pédicure russe et crème de finition.",
+      notes: ["Vous repartez avec vos chaussons hydratants, d'une valeur de 32 €, pour prolonger le soin chez vous."],
+      duree: "1 h 30",
+      gain: "Des talons lisses et des pieds hydratés, avec un vrai temps pour vous.",
+    },
   },
   {
     id: "pieds-depose",

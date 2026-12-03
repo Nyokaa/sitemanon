@@ -37,7 +37,7 @@ export const SERVICES = [
     id: "diagnostic",
     name: "Diagnostic ongulaire",
     description:
-      "Analyse personnalisée de vos ongles, mode de vie et envies, pour choisir la technique la plus adaptée.",
+      "Avant de poser quoi que ce soit, je prends le temps de comprendre vos ongles et ce que vous en attendez.",
     duration: "30 min",
     price: "10 €",
     highlight: false,
@@ -46,35 +46,35 @@ export const SERVICES = [
     id: "semi",
     name: "Semi-permanent",
     description:
-      "Pose semi-permanente sur ongles naturels, finition impeccable, tenue jusqu'à 4 semaines.",
-    duration: "1 h 30",
-    price: "70 €",
+      "Une couleur qui tient 4 semaines, sans abîmer vos ongles. Manucure russe et renforcement si besoin compris.",
+    duration: "1 h à 1 h 30",
+    price: "75 €",
     highlight: true,
   },
   {
     id: "gel-naturel",
     name: "Gel sur ongles naturels",
     description:
-      "Renforcement et sublimation de l'ongle naturel, sans ajout de longueur. Tenue 3 à 4 semaines.",
-    duration: "1 h 30",
-    price: "100 €",
+      "La solidité du gel, sur vos propres ongles, à leur longueur.",
+    duration: "1 h à 1 h 30",
+    price: "95 €",
     highlight: false,
   },
   {
     id: "remplissage",
-    name: "Remplissage",
+    name: "Remplissage gel",
     description:
-      "Entretien de votre pose existante toutes les 3 à 4 semaines, pour un résultat toujours net.",
-    duration: "1 h 45",
+      "L'entretien de votre pose, toutes les 3 à 4 semaines. Je corrige ce qui a moins bien tenu.",
+    duration: "1 h 45 à 2 h",
     price: "105 €",
     highlight: true,
   },
   {
     id: "rallongement",
-    name: "Gel rallongement",
+    name: "Pose complète gel (rallongement)",
     description:
-      "Création d'une longueur sur-mesure, forme adaptée à votre main et à votre quotidien.",
-    duration: "1 h 55",
+      "Des ongles longs, fins et élégants, construits pour durer.",
+    duration: "2 h",
     price: "130 €",
     highlight: false,
   },
@@ -82,7 +82,7 @@ export const SERVICES = [
     id: "rituel-japonais",
     name: "Rituel japonais complet",
     description:
-      "Manucure japonaise, gommage doux, massage et hydratation des mains. Vous repartez avec une mini-box et vos conseils personnalisés.",
+      "Vos ongles nus, nourris et brillants, sans vernis. Un vrai moment pour vos mains.",
     duration: "1 h 15",
     price: "100 €",
     highlight: false,
@@ -91,7 +91,7 @@ export const SERVICES = [
     id: "depose-gel",
     name: "Dépose gel & soin japonais",
     description:
-      "Retrait soigné de la pose gel, manucure complète puis manucure japonaise. Produit d'entretien offert (valeur 18 €).",
+      "Retirer votre pose sans abîmer vos ongles, puis leur rendre de l'éclat. Produit d'entretien offert (valeur 18 €).",
     duration: "1 h 30",
     price: "115 €",
     highlight: false,
@@ -100,7 +100,7 @@ export const SERVICES = [
     id: "depose-semi",
     name: "Dépose semi-permanent & soin japonais",
     description:
-      "Retrait du semi-permanent en douceur, manucure complète puis manucure japonaise. Produit d'entretien offert (valeur 18 €).",
+      "Retirer votre pose sans abîmer vos ongles, puis leur rendre de l'éclat. Produit d'entretien offert (valeur 18 €).",
     duration: "1 h 15",
     price: "105 €",
     highlight: false,

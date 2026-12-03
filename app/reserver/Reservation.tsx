@@ -15,6 +15,7 @@ import { CLE_ORIGINE_INTERNE, ETAPES, delaiJours, origineArrivee } from "./enton
 import {
   CATEGORIES,
   PRESTATIONS_PHARES,
+  Detail,
   Prestation,
   acompteCents,
   prestationsVisibles,
@@ -541,13 +542,14 @@ export function Reservation() {
               {formaterPrix(p.prixCents)}
             </span>
             <span className="block text-[var(--color-ink)]/55">
-              {formaterDuree(p.dureeMin)}
+              {p.detail?.duree ?? formaterDuree(p.dureeMin)}
             </span>
           </span>
         </button>
 
         {choisie ? (
           <div className="border-t border-[var(--color-line)] px-5 pb-5 pt-4">
+            {p.detail ? <FicheDetail detail={p.detail} /> : null}
             {options.length > 0 ? (
               <fieldset>
                 <legend className="text-xs uppercase tracking-[0.18em] text-[var(--color-ink)]/55">
@@ -933,6 +935,37 @@ export function Reservation() {
           </p>
         </form>
       ) : null}
+    </div>
+  );
+}
+
+/** La fiche d'une prestation : ce qui est compris, la duree, ce qu'on y gagne. */
+function FicheDetail({ detail }: { detail: Detail }) {
+  const titre = "text-xs uppercase tracking-[0.18em] text-[var(--color-ink)]/55";
+  return (
+    <div className="mb-5 space-y-3 text-sm leading-relaxed text-[var(--color-ink-soft)]">
+      <div>
+        <p className={titre}>Inclus</p>
+        {Array.isArray(detail.inclus) ? (
+          <ul className="mt-1.5 list-disc space-y-1 pl-4">
+            {detail.inclus.map((ligne) => (
+              <li key={ligne}>{ligne}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-1.5">{detail.inclus}</p>
+        )}
+      </div>
+      {detail.notes?.map((note) => (
+        <p key={note}>{note}</p>
+      ))}
+      <p>
+        <span className="text-[var(--color-ink)]">Durée :</span> {detail.duree}
+      </p>
+      <p className="rounded-xl bg-[var(--color-accent)]/10 px-4 py-3">
+        <span className="font-medium text-[var(--color-ink)]">Ce que vous y gagnez : </span>
+        {detail.gain}
+      </p>
     </div>
   );
 }
