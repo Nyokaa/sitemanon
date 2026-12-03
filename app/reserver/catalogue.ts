@@ -277,7 +277,7 @@ export const PRESTATIONS: Prestation[] = [
     prixCents: 5000,
     options: [],
     detail: {
-      inclus: "Vérification de l'état de vos ongles, pédicure russe, pose de la couleur.",
+      inclus: "Vérification de l'état de vos ongles, pédi russe, pose de la couleur.",
       duree: "1 h",
       gain: "Des ongles de pieds soignés jusqu'aux cuticules, pas seulement colorés.",
     },
@@ -291,7 +291,7 @@ export const PRESTATIONS: Prestation[] = [
     prixCents: 15000,
     options: [],
     detail: {
-      inclus: "Tout le soin signature (patchs anti-callosités, chaussons hydratants, râpe, gommage, coupe, pédicure russe, crème) et la pose de semi-permanent.",
+      inclus: "Tout le soin signature (patchs anti-callosités, chaussons hydratants, râpe, gommage, coupe, pédi russe, crème) et la pose de semi-permanent.",
       notes: ["Vous repartez avec vos chaussons hydratants, d'une valeur de 32 €, pour prolonger le soin chez vous."],
       duree: "2 h",
       gain: "Des pieds doux et des ongles colorés en un seul rendez-vous.",
@@ -306,7 +306,7 @@ export const PRESTATIONS: Prestation[] = [
     prixCents: 12000,
     options: [],
     detail: {
-      inclus: "Patchs anti-callosités enveloppés d'un film, puis chaussons à la gelée hydratante pendant le temps de pose. Ensuite râpe des pieds, gommage, coupe des ongles, pédicure russe et crème de finition.",
+      inclus: "Patchs anti-callosités enveloppés d'un film, puis chaussons à la gelée hydratante pendant le temps de pose. Ensuite râpe des pieds, gommage, coupe des ongles, pédi russe et crème de finition.",
       notes: ["Vous repartez avec vos chaussons hydratants, d'une valeur de 32 €, pour prolonger le soin chez vous."],
       duree: "1 h 30",
       gain: "Des talons lisses et des pieds hydratés, avec un vrai temps pour vous.",
