@@ -306,7 +306,7 @@ export const PRESTATIONS: Prestation[] = [
     prixCents: 15000,
     options: [],
     detail: {
-      points: ["Patchs anti-callosités et chaussons hydratants", "Pédi russe et pose de semi-permanent", "Chaussons offerts (valeur 32 €)"],
+      points: ["Patchs anti-callosités et chaussons hydratants", "Râpe, gommage, pédi russe et pose de semi-permanent", "Chaussons offerts (valeur 32 €)"],
       inclus: "Tout le soin signature (patchs anti-callosités, chaussons hydratants, râpe, gommage, coupe, pédi russe, crème) et la pose de semi-permanent.",
       notes: ["Vous repartez avec vos chaussons hydratants, d'une valeur de 32 €, pour prolonger le soin chez vous."],
       duree: "2 h",
