@@ -68,7 +68,7 @@ function BookingButtonPlanity() {
       href={SITE.planityUrl}
       target="_blank"
       rel="noopener noreferrer"
-      onClick={() => trackEvent("booking_click", { source: "final_cta_planity" })}
+      onClick={() => trackEvent("booking_click", { emplacement: "final_cta_planity" })}
       className="underline underline-offset-4 hover:text-[var(--color-bg-soft)]/75"
     >
       Réserver sur Planity

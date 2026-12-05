@@ -32,9 +32,9 @@ describe("trackEvent", () => {
     const { trackEvent } = await import("./analytics");
     const appels: unknown[][] = [];
     fenetre.gtag = (...a) => appels.push(a);
-    trackEvent("booking_click", { source: "footer" });
+    trackEvent("booking_click", { emplacement: "footer" });
     expect(appels).toEqual([
-      ["event", "booking_click", { source: "footer", send_to: "G-N032H9NZ3E" }],
+      ["event", "booking_click", { emplacement: "footer", send_to: "G-N032H9NZ3E" }],
     ]);
   });
 
@@ -103,5 +103,32 @@ describe("evenements en vol", () => {
     fenetre.gtag = (...a) => appels.push(a);
     fenetre.emettre(EVENEMENT_GTAG_PRET);
     expect(appels.map((a) => a[1])).toEqual(["begin_checkout"]);
+  });
+});
+
+// GA4 lit les parametres d'evenement nommes source, medium, campaign, term et
+// content comme la provenance de la visite. Un booking_click qui envoyait
+// { source: "final_cta" } faisait passer une cliente venue de Google Ads pour
+// une visite venue de « final_cta » : la reservation perdait sa pub d'origine.
+// Vu dans GA4 le 5 decembre 2026 (13 sessions « final_cta », 7 « hero »).
+describe("parametres reserves par GA4", () => {
+  it("aucun appel a trackEvent n'envoie source, medium, campaign, term ni content", async () => {
+    const { readdirSync, readFileSync, statSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const fichiers: string[] = [];
+    const parcourir = (dossier: string) => {
+      for (const nom of readdirSync(dossier)) {
+        const chemin = join(dossier, nom);
+        if (statSync(chemin).isDirectory()) parcourir(chemin);
+        else if (/\.tsx?$/.test(nom) && !/\.test\./.test(nom)) fichiers.push(chemin);
+      }
+    };
+    parcourir(join(__dirname, ".."));
+    const fautifs: string[] = [];
+    const motif = /(?:trackEvent|garderEnVol)\(\s*"[^"]+"\s*,\s*\{[^}]*\b(source|medium|campaign|term|content)\s*:/g;
+    for (const f of fichiers) {
+      for (const m of readFileSync(f, "utf8").matchAll(motif)) fautifs.push(`${f} : ${m[1]}`);
+    }
+    expect(fautifs).toEqual([]);
   });
 });

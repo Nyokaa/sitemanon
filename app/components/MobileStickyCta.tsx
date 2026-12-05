@@ -33,7 +33,7 @@ export function MobileStickyCta() {
           <Link
             href={RESERVER_URL}
             onClick={() => {
-              trackEvent("booking_click", { source: "mobile_sticky" });
+              trackEvent("booking_click", { emplacement: "mobile_sticky" });
               noterOrigineInterne("mobile_sticky");
             }}
             className="flex items-center justify-center gap-2 rounded-full bg-[var(--color-ink)] px-6 py-4 text-sm font-medium tracking-wide text-[var(--color-bg-soft)] shadow-[0_15px_30px_-10px_rgba(44,58,46,0.55)] transition-all active:scale-[0.98]"

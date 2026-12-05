@@ -46,7 +46,7 @@ export function Footer() {
                 href={SITE.planityUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => trackEvent("booking_click", { source: "footer_planity" })}
+                onClick={() => trackEvent("booking_click", { emplacement: "footer_planity" })}
                 className="hover:text-[var(--color-ink)]"
               >
                 Planity

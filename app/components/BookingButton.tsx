@@ -68,7 +68,7 @@ export function BookingButton({
   );
   const classes = `${base} ${variants[variant]} ${sizes[size]} ${className}`;
   const clic = () => {
-    trackEvent("booking_click", { source });
+    trackEvent("booking_click", { emplacement: source });
     if (interne) noterOrigineInterne(source);
   };
 
