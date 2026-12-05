@@ -60,6 +60,8 @@ export type Option = {
    * 0 en ligne : elle reserve le temps, le supplement se regle au studio.
    */
   grille?: string[];
+  /** Prix en une ligne, a la place de « +10 € », quand il depend du modele. */
+  prixTexte?: string;
 };
 
 export const CATEGORIES: { id: CategorieId; nom: string }[] = [
@@ -99,15 +101,15 @@ export const OPTIONS: Option[] = [
     // Repris de Planity : 15 minutes reservees, prix selon le modele.
     id: "nail-art",
     nom: "Nail art",
-    description:
-      "Le tarif dépend du temps et de la complexité : il se règle au studio. Décrivez votre idée dans le message, à l'étape des coordonnées.",
+    description: "Envoyez votre inspiration dans le message, à l'étape des coordonnées.",
     dureeMin: 15,
     prixCents: 0,
+    prixTexte: "dès 2 € par ongle, réglé au studio",
     grille: [
-      "Petit nail art réalisé en 10 minutes : +2 € par ongle",
-      "3D simple : +2 € par élément",
-      "3D complexe : +5 € par élément",
-      "Stickers Disney ou créations similaires : à partir de 30 €",
+      "Petit nail art réalisé en 10 minutes : +2 € par ongle",
+      "3D simple : +2 € par élément",
+      "3D complexe : +5 € par élément",
+      "Stickers Disney ou créations similaires : à partir de 30 €",
       "Pour un nail art complexe ou long à réaliser, contactez-moi avant votre rendez-vous pour que je prévoie le temps nécessaire.",
     ],
   },

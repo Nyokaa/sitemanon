@@ -131,6 +131,8 @@ async function chargerOccupations(): Promise<{ occupations: Intervalle[]; versio
 export function Reservation() {
   const [etape, setEtape] = useState<Etape>("prestation");
   const [prestationId, setPrestationId] = useState<string | null>(null);
+  // Option dont la grille de tarifs est depliee (nail art).
+  const [tarifsOuverts, setTarifsOuverts] = useState<string | null>(null);
   const [optionIds, setOptionIds] = useState<string[]>([]);
   const [agenda, setAgenda] = useState<Agenda>({ etat: "chargement" });
   const [versionScript, setVersionScript] = useState<number | null>(null);
@@ -557,40 +559,52 @@ export function Reservation() {
                 </legend>
                 <div className="mt-3 space-y-2">
                   {options.map((o) => (
-                    <label
-                      key={o.id}
-                      className="flex cursor-pointer items-start gap-3 text-sm text-[var(--color-ink-soft)]"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={optionIds.includes(o.id)}
-                        onChange={() => basculerOption(o.id)}
-                        className="mt-0.5 h-4 w-4 accent-[var(--color-ink)]"
-                      />
-                      <span className="flex-1">
-                        <span className="text-[var(--color-ink)]">{o.nom}</span>
-                        {o.jusquau ? (
-                          <span className="ml-2 rounded-full bg-[var(--color-accent)]/15 px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] text-[var(--color-accent)]">
-                            Jusqu&apos;au 30 novembre
+                    <div key={o.id}>
+                      <label className="flex cursor-pointer items-start gap-3 text-sm text-[var(--color-ink-soft)]">
+                        <input
+                          type="checkbox"
+                          checked={optionIds.includes(o.id)}
+                          onChange={() => basculerOption(o.id)}
+                          className="mt-0.5 h-4 w-4 accent-[var(--color-ink)]"
+                        />
+                        <span className="flex-1">
+                          <span className="text-[var(--color-ink)]">{o.nom}</span>
+                          {o.jusquau ? (
+                            <span className="ml-2 rounded-full bg-[var(--color-accent)]/15 px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] text-[var(--color-accent)]">
+                              Jusqu&apos;au 30 novembre
+                            </span>
+                          ) : null}
+                          {/* Prix et duree sous le nom : le texte garde toute la largeur. */}
+                          <span className="block text-[var(--color-ink)]/70">
+                            {o.prixTexte ?? (o.prixCents > 0 ? `+${formaterPrix(o.prixCents)}` : "Au studio")}
+                            {" · "}
+                            {formaterDuree(o.dureeMin)}
                           </span>
-                        ) : null}
-                        <span className="block text-[var(--color-ink-soft)]/75">
-                          {o.description}
+                          <span className="block text-[var(--color-ink-soft)]/75">
+                            {o.description}
+                          </span>
                         </span>
-                        {o.grille && optionIds.includes(o.id) ? (
-                          <ul className="mt-2 list-disc space-y-1 pl-4 text-[var(--color-ink-soft)]/85">
-                            {o.grille.map((ligne) => (
-                              <li key={ligne}>{ligne}</li>
-                            ))}
-                          </ul>
-                        ) : null}
-                      </span>
-                      <span className="shrink-0 text-right">
-                        {o.prixCents > 0 ? `+${formaterPrix(o.prixCents)}` : "Au studio"}
-                        {" · "}
-                        {formaterDuree(o.dureeMin)}
-                      </span>
-                    </label>
+                      </label>
+                      {o.grille ? (
+                        <div className="pl-7 text-sm">
+                          <button
+                            type="button"
+                            aria-expanded={tarifsOuverts === o.id}
+                            onClick={() => setTarifsOuverts(tarifsOuverts === o.id ? null : o.id)}
+                            className="text-[var(--color-ink)]/70 underline underline-offset-4 hover:text-[var(--color-ink)]"
+                          >
+                            {tarifsOuverts === o.id ? "Masquer les tarifs" : "Voir les tarifs"}
+                          </button>
+                          {tarifsOuverts === o.id ? (
+                            <ul className="mt-2 list-disc space-y-1 pl-4 text-[var(--color-ink-soft)]/85">
+                              {o.grille.map((ligne) => (
+                                <li key={ligne}>{ligne}</li>
+                              ))}
+                            </ul>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
                   ))}
                 </div>
               </fieldset>
