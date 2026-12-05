@@ -168,3 +168,13 @@ describe("catalogue", () => {
     expect(formaterDuree(20)).toBe("20 min");
   });
 });
+
+describe("fiches des prestations", () => {
+  it("chaque fiche montre trois points cles courts, et jamais le mot interdit", () => {
+    for (const p of PRESTATIONS.filter((x) => x.detail)) {
+      expect(p.detail!.points, p.id).toHaveLength(3);
+      for (const pt of p.detail!.points) expect(pt.length, pt).toBeLessThanOrEqual(70);
+      expect(JSON.stringify(p).toLowerCase(), p.id).not.toContain("pédicure");
+    }
+  });
+});

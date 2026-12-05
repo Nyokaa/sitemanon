@@ -953,33 +953,57 @@ export function Reservation() {
   );
 }
 
-/** La fiche d'une prestation : ce qui est compris, la duree, ce qu'on y gagne. */
+/**
+ * La fiche d'une prestation : trois points cles visibles, le detail complet
+ * (inclus, precisions, duree, ce que vous y gagnez) replie derriere un lien.
+ */
 function FicheDetail({ detail }: { detail: Detail }) {
+  const [ouverte, setOuverte] = useState(false);
   const titre = "text-xs uppercase tracking-[0.18em] text-[var(--color-ink)]/55";
   return (
-    <div className="mb-5 space-y-3 text-sm leading-relaxed text-[var(--color-ink-soft)]">
-      <div>
-        <p className={titre}>Inclus</p>
-        {Array.isArray(detail.inclus) ? (
-          <ul className="mt-1.5 list-disc space-y-1 pl-4">
-            {detail.inclus.map((ligne) => (
-              <li key={ligne}>{ligne}</li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-1.5">{detail.inclus}</p>
-        )}
-      </div>
-      {detail.notes?.map((note) => (
-        <p key={note}>{note}</p>
-      ))}
-      <p>
-        <span className="text-[var(--color-ink)]">Durée :</span> {detail.duree}
-      </p>
-      <p className="rounded-xl bg-[var(--color-accent)]/10 px-4 py-3">
-        <span className="font-medium text-[var(--color-ink)]">Ce que vous y gagnez : </span>
-        {detail.gain}
-      </p>
+    <div className="mb-5 text-sm leading-relaxed text-[var(--color-ink-soft)]">
+      <ul className="space-y-1.5">
+        {detail.points.map((point) => (
+          <li key={point} className="flex gap-2">
+            <span aria-hidden className="text-[var(--color-accent)]">✓</span>
+            <span>{point}</span>
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        aria-expanded={ouverte}
+        onClick={() => setOuverte(!ouverte)}
+        className="mt-3 text-[var(--color-ink)]/70 underline underline-offset-4 hover:text-[var(--color-ink)]"
+      >
+        {ouverte ? "Masquer le détail ▴" : "Tout ce qui est inclus ▾"}
+      </button>
+      {ouverte ? (
+        <div className="mt-4 space-y-3">
+          <div>
+            <p className={titre}>Inclus</p>
+            {Array.isArray(detail.inclus) ? (
+              <ul className="mt-1.5 list-disc space-y-1 pl-4">
+                {detail.inclus.map((ligne) => (
+                  <li key={ligne}>{ligne}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-1.5">{detail.inclus}</p>
+            )}
+          </div>
+          {detail.notes?.map((note) => (
+            <p key={note}>{note}</p>
+          ))}
+          <p>
+            <span className="text-[var(--color-ink)]">Durée :</span> {detail.duree}
+          </p>
+          <p className="rounded-xl bg-[var(--color-accent)]/10 px-4 py-3">
+            <span className="font-medium text-[var(--color-ink)]">Ce que vous y gagnez : </span>
+            {detail.gain}
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -37,6 +37,8 @@ export type Prestation = {
 };
 
 export type Detail = {
+  /** Trois points cles, visibles d'emblee ; le reste se deplie. */
+  points: string[];
   /** Ce qui est compris : une phrase, ou une liste a puces. */
   inclus: string | string[];
   /** Precisions affichees sous « Inclus ». */
@@ -129,6 +131,7 @@ export const PRESTATIONS: Prestation[] = [
     prixCents: 1000,
     options: [],
     detail: {
+      points: ["Vos attentes, votre historique et votre quotidien", "Observation de vos ongles, colorimétrie si vous le souhaitez", "Une recommandation claire : prestation, matière, longueur, forme"],
       inclus: ["Vos attentes : résultat souhaité, longueur, forme, inspirations, occasion particulière, priorité (naturel, résistance, longueur ou esthétique), rythme d'entretien possible.", "Votre historique : poses déjà portées, tenue habituelle, problèmes rencontrés (décollements, casse, ongles amincis, réactions).", "Votre quotidien : métier, sport, contact avec l'eau ou les produits ménagers, habitudes qui fragilisent la pose.", "Les points santé utiles : traitement, changement hormonal récent, inflammation autour d'un ongle.", "L'observation de vos ongles : état de la plaque, surface, peau, bord libre, courbure, forme, pousse.", "La colorimétrie, si vous le souhaitez : les teintes qui vous mettent en valeur."],
       notes: ["Vous pouvez le réserver seul, ou juste avant votre prestation. Dans ce cas, réservez le diagnostic et la prestation envisagée : l'acompte versé est déduit du prix de la prestation réalisée."],
       duree: "30 min",
@@ -144,6 +147,7 @@ export const PRESTATIONS: Prestation[] = [
     prixCents: 7500,
     options: POSE,
     detail: {
+      points: ["Manucure russe incluse", "Renforcement offert si votre ongle en a besoin", "Adaptée à la tenue de votre dernière pose"],
       inclus: "Analyse de vos ongles et de la tenue de votre dernière pose, manucure russe, renforcement si votre ongle en a besoin (fine couche de poudre acrylique et base aux fibres), pose de la couleur.",
       notes: ["Le renforcement n'est jamais facturé en supplément. Je l'ajoute seulement quand votre ongle le demande."],
       duree: "1 h à 1 h 30",
@@ -159,6 +163,7 @@ export const PRESTATIONS: Prestation[] = [
     prixCents: 9500,
     options: POSE,
     detail: {
+      points: ["Manucure russe incluse", "Technique adaptée à vos ongles et à votre quotidien", "Renforcement à la poudre acrylique si nécessaire"],
       inclus: "Analyse de la plaque de l'ongle pour adapter la technique, questions sur vos habitudes (mains dans l'eau, travail sur clavier, ongles qui cassent), manucure russe, renforcement à la poudre acrylique si nécessaire, couleur.",
       duree: "1 h à 1 h 30",
       gain: "Des ongles qui ne cassent plus, avec un rendu fin et naturel, parce que le gel est pensé pour vos ongles et votre quotidien.",
@@ -173,6 +178,7 @@ export const PRESTATIONS: Prestation[] = [
     prixCents: 13000,
     options: POSE,
     detail: {
+      points: ["Diagnostic de l'ongle et de vos habitudes inclus", "Manucure russe incluse", "Une longueur adaptée à vos ongles, pour durer"],
       inclus: "Diagnostic de l'ongle et de vos habitudes, choix de la matière et de la technique de rallongement, manucure russe, pose, couleur.",
       notes: ["Le diagnostic me permet de vous dire si la longueur souhaitée est adaptée à vos ongles. Si elle ne l'est pas, je vous le dis et je vous propose la bonne longueur."],
       duree: "2 h",
@@ -188,6 +194,7 @@ export const PRESTATIONS: Prestation[] = [
     prixCents: 10500,
     options: POSE,
     detail: {
+      points: ["Manucure russe incluse", "Analyse de la tenue depuis la dernière pose", "Technique ajustée si besoin"],
       inclus: "Analyse de la tenue depuis la dernière pose, ajustement de la technique si besoin, manucure russe, remplissage, couleur.",
       duree: "1 h 45 à 2 h",
       gain: "Une pose qui s'améliore à chaque rendez-vous, parce que je corrige ce qui a moins bien tenu.",
@@ -204,6 +211,7 @@ export const PRESTATIONS: Prestation[] = [
     prixCents: 10000,
     options: [],
     detail: {
+      points: ["Manucure russe et manucure japonaise", "Gommage et massage des mains", "Base de soin à emporter"],
       inclus: "Manucure russe et manucure japonaise (une pâte nourrissante à base de cire est travaillée dans l'ongle, puis une poudre minérale est polie à la peau de chamois), gommage et massage des mains, mise en forme des ongles, épilation des doigts si vous le souhaitez.",
       notes: ["Vous repartez avec une base de soin à appliquer chez vous autant que vous voulez, qui se retire au dissolvant doux."],
       duree: "1 h 15",
@@ -219,6 +227,7 @@ export const PRESTATIONS: Prestation[] = [
     prixCents: 7000,
     options: [],
     detail: {
+      points: ["Manucure russe et manucure japonaise", "Éclat naturel, sans vernis", "Mise en forme des ongles"],
       inclus: "Manucure russe et manucure japonaise (pâte nourrissante, puis poudre minérale polie à la peau de chamois), mise en forme des ongles.",
       notes: ["Sans gommage, sans massage et sans produit à emporter : c'est la différence avec le rituel complet."],
       duree: "1 h",
@@ -234,6 +243,7 @@ export const PRESTATIONS: Prestation[] = [
     prixCents: 13500,
     options: [],
     detail: {
+      points: ["Retrait en douceur", "Manucure russe et manucure japonaise", "Produit d'entretien offert (valeur 18 €)"],
       inclus: "Retrait de la matière en douceur, manucure russe complète (soin des cuticules, mise en forme), manucure japonaise.",
       notes: ["Vous repartez avec un produit d'entretien d'une valeur de 18 € pour prendre soin de vos ongles chez vous."],
       duree: "2 h",
@@ -249,6 +259,7 @@ export const PRESTATIONS: Prestation[] = [
     prixCents: 11500,
     options: [],
     detail: {
+      points: ["Retrait en douceur", "Manucure russe et manucure japonaise", "Produit d'entretien offert (valeur 18 €)"],
       inclus: "Retrait de la matière en douceur, manucure russe complète (soin des cuticules, mise en forme), manucure japonaise.",
       notes: ["Vous repartez avec un produit d'entretien d'une valeur de 18 € pour prendre soin de vos ongles chez vous."],
       duree: "1 h 30",
@@ -264,6 +275,7 @@ export const PRESTATIONS: Prestation[] = [
     prixCents: 10500,
     options: [],
     detail: {
+      points: ["Retrait en douceur", "Manucure russe et manucure japonaise", "Produit d'entretien offert (valeur 18 €)"],
       inclus: "Retrait de la matière en douceur, manucure russe complète (soin des cuticules, mise en forme), manucure japonaise.",
       notes: ["Vous repartez avec un produit d'entretien d'une valeur de 18 € pour prendre soin de vos ongles chez vous."],
       duree: "1 h 15",
@@ -279,6 +291,7 @@ export const PRESTATIONS: Prestation[] = [
     prixCents: 5000,
     options: [],
     detail: {
+      points: ["Vérification de l'état de vos ongles", "Pédi russe incluse", "Pose de la couleur"],
       inclus: "Vérification de l'état de vos ongles, pédi russe, pose de la couleur.",
       duree: "1 h",
       gain: "Des ongles de pieds soignés jusqu'aux cuticules, pas seulement colorés.",
@@ -293,6 +306,7 @@ export const PRESTATIONS: Prestation[] = [
     prixCents: 15000,
     options: [],
     detail: {
+      points: ["Patchs anti-callosités et chaussons hydratants", "Pédi russe et pose de semi-permanent", "Chaussons offerts (valeur 32 €)"],
       inclus: "Tout le soin signature (patchs anti-callosités, chaussons hydratants, râpe, gommage, coupe, pédi russe, crème) et la pose de semi-permanent.",
       notes: ["Vous repartez avec vos chaussons hydratants, d'une valeur de 32 €, pour prolonger le soin chez vous."],
       duree: "2 h",
@@ -308,6 +322,7 @@ export const PRESTATIONS: Prestation[] = [
     prixCents: 12000,
     options: [],
     detail: {
+      points: ["Patchs anti-callosités et chaussons hydratants", "Râpe, gommage et pédi russe", "Chaussons offerts (valeur 32 €)"],
       inclus: "Patchs anti-callosités enveloppés d'un film, puis chaussons à la gelée hydratante pendant le temps de pose. Ensuite râpe des pieds, gommage, coupe des ongles, pédi russe et crème de finition.",
       notes: ["Vous repartez avec vos chaussons hydratants, d'une valeur de 32 €, pour prolonger le soin chez vous."],
       duree: "1 h 30",
