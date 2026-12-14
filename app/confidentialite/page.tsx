@@ -56,9 +56,9 @@ export default function Confidentialite() {
                 Lorsque vous réservez sur ce site, vos nom, téléphone et email,
                 votre message éventuel, la prestation et le créneau choisis sont
                 enregistrés dans l&apos;agenda Google de Manon Jeanpert, pour le
-                suivi de votre rendez-vous. Le paiement de l&apos;acompte est
-                traité par Stripe : vos données de carte ne transitent jamais par
-                ce site.
+                suivi de votre rendez-vous, et vous recevez une confirmation par
+                email. Aucun paiement n&apos;est demandé en ligne : la prestation
+                se règle au studio.
               </p>
             </section>
 
@@ -69,14 +69,13 @@ export default function Confidentialite() {
               <p className="mt-2">
                 Si vous commencez une réservation sans la finaliser, les
                 informations déjà saisies (prénom et nom, téléphone, email,
-                prestation et créneau choisis, et le montant de l&apos;acompte si
-                vous avez cliqué sur « Payer l&apos;acompte ») sont enregistrées
+                prestation et créneau choisis) sont enregistrées
                 dès que vous avez indiqué un téléphone ou un email.
               </p>
               <p className="mt-3">
                 Elles servent uniquement à vous recontacter au sujet de votre
-                demande de rendez-vous : si aucun paiement n&apos;est confirmé dans
-                les 30 minutes, elles sont transmises une seule fois par email à
+                demande de rendez-vous : si le rendez-vous n&apos;est pas confirmé
+                dans les 30 minutes, elles sont transmises une seule fois par email à
                 Manon Jeanpert et à son prestataire chargé du site. Elles ne sont
                 jamais utilisées à d&apos;autres fins, ni transmises à des outils
                 de mesure ou de publicité. Si la réservation est confirmée, elles
@@ -110,8 +109,8 @@ export default function Confidentialite() {
               </h2>
               <p className="mt-2">
                 Les données de réservation sont traitées par Google (agenda,
-                service de réservation, email) et Stripe (paiement). Elles ne
-                sont ni vendues ni cédées.
+                service de réservation, email). Elles ne sont ni vendues ni
+                cédées.
               </p>
             </section>
 

@@ -9,8 +9,14 @@
  * Portes :
  *   GET  ?action=occupations&debut=ISO&fin=ISO
  *        les plages occupees, SANS titre ni contenu.
- *   POST (corps text/plain, JSON)
- *        bloque le creneau et ouvre un paiement Stripe ; rend son adresse.
+ *   POST (corps text/plain, JSON) avec sansAcompte: true
+ *        reserve le creneau tout de suite, sans aucun paiement en ligne : la
+ *        cliente regle au studio. C'est le seul chemin du site depuis la
+ *        version 4.
+ *   POST (corps text/plain, JSON) sans sansAcompte
+ *        ancien chemin : bloque le creneau et ouvre un paiement Stripe ; rend
+ *        son adresse. Garde pour une page restee ouverte dans un onglet
+ *        avant la mise a jour du site.
  *   GET  ?action=confirmer&session=ID
  *        relit le paiement chez Stripe et confirme le rendez-vous s'il est paye.
  *   GET  ?action=annuler&session=ID
@@ -61,7 +67,10 @@ var ATTENTE_PAIEMENT_MIN = 30;
 //   2 : acompte. 3 : relances des reservations non finalisees. Le site
 //   n'envoie de saisie partielle qu'a un script en version 3 : une version
 //   plus ancienne la prendrait pour une vraie reservation.
-var VERSION_SCRIPT = 3;
+//   4 : plus d'acompte. La reservation est confirmee des le clic, le
+//   paiement se fait au studio. Le site n'envoie sansAcompte qu'a partir de
+//   cette version.
+var VERSION_SCRIPT = 4;
 
 // GA4 : envoi serveur (Measurement Protocol) de begin_checkout et de
 // booking_confirmed. La cle secrete vit dans la propriete GA4_API_SECRET.
@@ -430,9 +439,9 @@ function liberer_(e) {
 //
 // Reservations non finalisees. Le site envoie ce que la visiteuse a rempli a
 // l'etape 3 des qu'un telephone ou un email valide est saisi, puis a chaque
-// complement, et au clic sur « Payer l'acompte ». Si aucun paiement n'est
-// confirme 30 minutes apres la derniere saisie (ou a l'expiration de la
-// session Stripe), UN seul mail part a Manon et aux adresses de la propriete
+// complement, et au clic sur « Confirmer le rendez-vous ». Si aucune
+// reservation n'est confirmee 30 minutes apres la derniere saisie (ou a
+// l'expiration d'une ancienne session Stripe), UN seul mail part a Manon et aux adresses de la propriete
 // RELANCE_MAILS. Rien si la reservation est confirmee : l'entree est alors
 // supprimee. Tout est supprime au bout de 30 jours.
 //
@@ -443,8 +452,8 @@ var PREFIXE_RELANCE = 'relance_';
 var RELANCE_ATTENTE_MIN = 30;
 var RELANCE_CONSERVATION_JOURS = 30;
 var ETAPES_RELANCE = {
-  coordonnees: { rang: 1, texte: "coordonnées saisies à l'étape 3, sans cliquer sur « Payer l'acompte »" },
-  paiement: { rang: 2, texte: "clic sur « Payer l'acompte », mais le paiement n'a pas pu s'ouvrir (créneau pris entre-temps ou erreur)" },
+  coordonnees: { rang: 1, texte: "coordonnées saisies à l'étape 3, sans cliquer sur « Confirmer le rendez-vous »" },
+  paiement: { rang: 2, texte: "clic sur « Confirmer le rendez-vous », mais la réservation n'a pas abouti (créneau pris entre-temps ou erreur)" },
   stripe: { rang: 3, texte: 'page de paiement Stripe ouverte, paiement jamais finalisé' },
 };
 
@@ -730,18 +739,36 @@ function doPost(e) {
   var catalogue = catalogue_();
   var panier = panier_(catalogue, texte_(corps.prestationId, 80), corps.optionIds, dateRdv);
   if (!panier) return json_({ ok: false, erreur: 'prestation inconnue' });
-  // Calcule ici, jamais depuis le navigateur.
-  var acompteCents = acompte_(catalogue, panier.totalCents);
-  var resteCents = panier.totalCents - acompteCents;
-  // Clic sur « Payer l'acompte » : la demande est notee avant de tenter la
-  // reservation, pour qu'un creneau pris ou une erreur soit aussi signale.
-  noterRelance_(corps, 'paiement', { panier: panier, acompteCents: acompteCents });
   var fin = new Date(debut.getTime() + panier.dureeMin * 60000);
   var libelle =
     panier.prestation.nom +
     (panier.options.length
       ? ' + ' + panier.options.map(function (o) { return o.nom; }).join(', ')
       : '');
+
+  if (corps.sansAcompte === true) {
+    return reserverSansAcompte_({
+      corps: corps,
+      debut: debut,
+      fin: fin,
+      panier: panier,
+      libelle: libelle,
+      prenom: prenom,
+      cliente: cliente,
+      email: email,
+      telephone: telephone,
+      message: message,
+      ga: ga,
+    });
+  }
+
+  // Ancien chemin, avec acompte Stripe. Calcule ici, jamais depuis le
+  // navigateur.
+  var acompteCents = acompte_(catalogue, panier.totalCents);
+  var resteCents = panier.totalCents - acompteCents;
+  // Clic sur « Payer l'acompte » : la demande est notee avant de tenter la
+  // reservation, pour qu'un creneau pris ou une erreur soit aussi signale.
+  noterRelance_(corps, 'paiement', { panier: panier, acompteCents: acompteCents });
 
   // Deux clientes sur le meme creneau a la meme seconde : le verrou fait
   // passer la premiere, la seconde retrouve la plage occupee.
@@ -838,6 +865,122 @@ function doPost(e) {
     url: session.url,
     montantCents: acompteCents,
     totalCents: panier.totalCents,
+    ga_serveur: gaServeur,
+  });
+}
+
+/**
+ * Reservation sans acompte : le creneau est pris tout de suite et le
+ * rendez-vous est confirme. Le titre porte directement « A recopier sur
+ * Planity » et le statut « paye », de sorte que le menage et liberer_ ne
+ * le touchent jamais : il n'y a aucun paiement a attendre.
+ */
+function reserverSansAcompte_(r) {
+  // Clic sur « Confirmer le rendez-vous » : la demande est notee avant de
+  // tenter la reservation, pour qu'un creneau pris ou une erreur soit aussi
+  // signale.
+  noterRelance_(r.corps, 'paiement', { panier: r.panier });
+
+  var verrou = LockService.getScriptLock();
+  if (!verrou.tryLock(15000)) return json_({ ok: false, erreur: 'agenda occupe, reessayez' });
+
+  var id = 'rdv_' + Utilities.getUuid().replace(/-/g, '').slice(0, 20);
+  var evenement;
+  try {
+    if (occupations_(r.debut, r.fin).length > 0) return json_({ ok: false, raison: 'pris' });
+
+    var description = [
+      'Réservé en ligne sur manonjeanpert.com',
+      '',
+      'Prestation : ' + r.libelle,
+      'Total : ' + prix_(r.panier.totalCents),
+      'Paiement : au studio',
+      '',
+      'Cliente : ' + r.cliente,
+      'Téléphone : ' + r.telephone,
+      'Email : ' + r.email,
+      r.message ? '\nMessage :\n' + r.message : '',
+      'Référence : ' + id,
+    ]
+      .filter(function (l) { return l !== ''; })
+      .join('\n');
+
+    evenement = agenda_().createEvent(
+      PREFIXE_PAYE + r.libelle + ' · ' + r.cliente,
+      r.debut,
+      r.fin,
+      { description: description }
+    );
+    evenement.setTag(TAG_STATUT, 'paye');
+    retoucherMemoire_(r.debut, r.fin, true);
+  } finally {
+    verrou.releaseLock();
+  }
+
+  // Rendez-vous confirme : jamais de relance.
+  supprimerRelance_(idRelance_(r.corps.relanceId));
+
+  var quand = Utilities.formatDate(r.debut, FUSEAU, "dd/MM/yyyy 'à' HH'h'mm");
+  // Les mails et GA4 passent hors du verrou, et un echec ne defait jamais
+  // un rendez-vous deja ecrit dans l'agenda.
+  try {
+    MailApp.sendEmail({
+      to: MAIL_MANON || CalendarApp.getDefaultCalendar().getId(),
+      subject: 'Nouveau rendez-vous : ' + quand,
+      body:
+        evenement.getDescription() +
+        '\n\nPense à bloquer ce créneau sur Planity, puis à retirer « À recopier sur Planity » du titre dans ton agenda.',
+    });
+  } catch (err) {
+    console.error(err);
+  }
+  try {
+    MailApp.sendEmail({
+      to: r.email,
+      name: 'Manon Jeanpert',
+      subject: 'Votre rendez-vous du ' + quand + ' est confirmé',
+      body: [
+        'Bonjour ' + r.prenom + ',',
+        '',
+        'Votre rendez-vous est bien enregistré.',
+        '',
+        'Date : ' + quand,
+        'Prestation : ' + r.libelle,
+        'Prix : ' + prix_(r.panier.totalCents) + ', à régler au studio',
+        'Adresse : 12 avenue de Grande-Bretagne, 69006 Lyon',
+        '',
+        'Un empêchement ? Prévenez-moi au moins 48 h avant, par téléphone ou',
+        'WhatsApp au 06 81 80 59 56, et nous trouverons un autre créneau.',
+        '',
+        'À très vite,',
+        'Manon',
+      ].join('\n'),
+    });
+  } catch (err) {
+    console.error(err);
+  }
+
+  var params = {
+    value: r.panier.totalCents / 100,
+    currency: 'EUR',
+    transaction_id: id,
+  };
+  var avecService = { service: r.libelle };
+  for (var k in params) avecService[k] = params[k];
+  var gaServeur = envoyerGa4_(r.ga, [
+    { name: 'booking_confirmed', params: avecService },
+    { name: 'purchase', params: params },
+  ]);
+
+  return json_({
+    ok: true,
+    version: VERSION_SCRIPT,
+    statut: 'confirme',
+    id: id,
+    totalCents: r.panier.totalCents,
+    prestation: r.libelle,
+    debut: r.debut.toISOString(),
+    prenom: r.prenom,
     ga_serveur: gaServeur,
   });
 }

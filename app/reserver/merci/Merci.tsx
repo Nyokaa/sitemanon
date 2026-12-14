@@ -7,12 +7,19 @@ import { trackEvent, trackPixel, viderEnVol } from "@/app/lib/analytics";
 import { AGENDA_URL } from "../config";
 import { formaterPrix } from "../catalogue";
 import { FUSEAU } from "../creneaux";
-import { estPaiementDeTest } from "../suivi";
+import { CLE_RDV, estPaiementDeTest } from "../suivi";
 
 type Etat =
   | { etat: "chargement" }
   | { etat: "erreur" }
   | { etat: "non_paye" }
+  | {
+      etat: "confirme";
+      totalCents: number;
+      prestation: string;
+      debut: string;
+      prenom: string;
+    }
   | {
       etat: "paye";
       montantCents: number;
@@ -79,6 +86,39 @@ function envoyerAchat(
   trackPixel("Purchase", { value: valeur, currency: "EUR", acompte }, { eventID: session });
 }
 
+/**
+ * Reservation sans acompte : le rendez-vous est deja confirme par le script.
+ * La conversion part une seule fois par rendez-vous (une cliente qui
+ * recharge la page ne compte pas deux ventes), et l'identifiant du
+ * rendez-vous sert d'eventID pour que Meta dedoublonne aussi.
+ */
+function envoyerConfirmation(r: {
+  id: string;
+  totalCents: number;
+  prestation: string;
+  gaServeur: boolean;
+  essai: boolean;
+}) {
+  if (r.essai) return;
+  const cle = `mj-achat-${r.id}`;
+  try {
+    if (window.localStorage.getItem(cle)) return;
+    window.localStorage.setItem(cle, "1");
+  } catch {}
+  const valeur = r.totalCents / 100;
+  // Le script les a deja envoyes a GA4 depuis le serveur : pas de doublon.
+  if (!r.gaServeur) {
+    trackEvent("booking_confirmed", {
+      value: valeur,
+      currency: "EUR",
+      transaction_id: r.id,
+      service: r.prestation,
+    });
+    trackEvent("purchase", { value: valeur, currency: "EUR", transaction_id: r.id });
+  }
+  trackPixel("Purchase", { value: valeur, currency: "EUR" }, { eventID: r.id });
+}
+
 export function Merci() {
   const [etat, setEtat] = useState<Etat>({ etat: "chargement" });
   const [session, setSession] = useState<string | null>(null);
@@ -112,14 +152,69 @@ export function Merci() {
     // D'abord les etapes mises de cote au depart vers Stripe, pour garder
     // l'ordre : paiement_clic, begin_checkout, puis booking_confirmed.
     viderEnVol();
-    const id = new URLSearchParams(window.location.search).get("session");
+    const parametres = new URLSearchParams(window.location.search);
+    const rdv = parametres.get("rdv");
+    if (rdv) {
+      let lu: {
+        id: string;
+        totalCents: number;
+        prestation: string;
+        debut: string;
+        prenom: string;
+        gaServeur: boolean;
+        essai: boolean;
+      } | null = null;
+      try {
+        lu = JSON.parse(window.sessionStorage.getItem(CLE_RDV) ?? "null");
+      } catch {}
+      if (lu && lu.id === rdv) {
+        setEtat({ etat: "confirme", ...lu });
+        try {
+          // La prochaine demande repartira d'un nouvel identifiant.
+          window.sessionStorage.removeItem("mj-relance-id");
+        } catch {}
+        envoyerConfirmation(lu);
+      } else {
+        setEtat({ etat: "erreur" });
+      }
+      return;
+    }
+    // Ancien chemin : retour d'une page de paiement ouverte avant la fin de
+    // l'acompte.
+    const id = parametres.get("session");
     setSession(id);
     if (id && AGENDA_URL) verifier(id);
     else setEtat({ etat: "erreur" });
   }, []);
 
   if (etat.etat === "chargement") {
-    return <p className="text-[var(--color-ink-soft)]">Vérification du paiement…</p>;
+    return <p className="text-[var(--color-ink-soft)]">Un instant…</p>;
+  }
+
+  if (etat.etat === "confirme") {
+    return (
+      <div className="space-y-6">
+        <p className="text-xs uppercase tracking-[0.25em] text-[var(--color-accent)]">
+          Rendez-vous confirmé
+        </p>
+        <h1 className="font-serif text-4xl leading-tight text-[var(--color-ink)] md:text-5xl">
+          Merci {etat.prenom}, à très vite.
+        </h1>
+        <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-bg-soft)] p-5 text-[var(--color-ink-soft)]">
+          <p className="font-medium text-[var(--color-ink)]">{etat.prestation}</p>
+          <p className="mt-1 first-letter:uppercase">{quand(etat.debut)}</p>
+          <p className="mt-1 text-[var(--color-ink)]">
+            {formaterPrix(etat.totalCents)}, à régler au studio en espèces ou par carte
+          </p>
+        </div>
+        <p className="text-[var(--color-ink-soft)]">
+          Je vous attends au {SITE.address.street}, {SITE.address.postalCode}{" "}
+          {SITE.address.city}. Une confirmation vous a été envoyée par email. Besoin de
+          décaler ? C&apos;est gratuit jusqu&apos;à 48 h avant : appelez-moi ou écrivez-moi sur
+          WhatsApp au {SITE.phone}.
+        </p>
+      </div>
+    );
   }
 
   if (etat.etat === "paye") {
@@ -162,12 +257,12 @@ export function Merci() {
       <h1 className="font-serif text-3xl text-[var(--color-ink)]">
         {etat.etat === "non_paye"
           ? "Le paiement n'est pas encore confirmé"
-          : "Impossible de vérifier votre paiement"}
+          : "Impossible d'afficher votre rendez-vous"}
       </h1>
       <p>
         {etat.etat === "non_paye"
           ? "Stripe ne nous a pas encore confirmé le paiement. Si vous venez de payer, patientez quelques secondes puis vérifiez à nouveau."
-          : "La vérification n'a pas abouti. Si vous avez payé, votre rendez-vous est bien enregistré : vous recevrez votre reçu par email."}{" "}
+          : "Si vous venez de confirmer un rendez-vous, il est bien enregistré : vous recevez une confirmation par email."}{" "}
         Une question ? Appelez-moi au {SITE.phone}.
       </p>
       <div className="flex flex-wrap gap-3">

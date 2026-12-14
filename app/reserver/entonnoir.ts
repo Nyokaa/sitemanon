@@ -9,9 +9,11 @@
 //                                    reservation_agenda_erreur)
 //   5 reservation_creneau            heure choisie
 //   6 reservation_coordonnees        clic sur « Continuer »
-//   7 reservation_paiement_clic      clic sur « Payer et reserver »
-//   8 begin_checkout                 depart vers Stripe
-//   9 booking_confirmed              paiement confirme (page merci)
+//   7 reservation_paiement_clic      clic sur « Confirmer le rendez-vous »
+//                                    (nom garde pour ne pas casser les
+//                                    entonnoirs deja construits dans GA4)
+//   8 begin_checkout                 plus envoye depuis la fin de l'acompte
+//   9 booking_confirmed              rendez-vous confirme (page merci)
 // A cote : reservation_erreur et reservation_paiement_annule.
 //
 // Aucun parametre ne porte de donnee personnelle : ni nom, ni telephone, ni

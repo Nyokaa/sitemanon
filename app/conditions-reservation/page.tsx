@@ -6,13 +6,13 @@ import { SITE } from "../lib/site";
 export const metadata: Metadata = {
   title: "Conditions de réservation",
   description:
-    "Conditions de réservation en ligne chez Manon Jeanpert, prothésiste ongulaire à Lyon 6 : acompte, report et annulation.",
+    "Conditions de réservation en ligne chez Manon Jeanpert, prothésiste ongulaire à Lyon 6 : paiement au studio, report et annulation.",
   alternates: { canonical: "/conditions-reservation/" },
 };
 
-// Les regles affichees ici sont celles de la page /reserver/ : un acompte
-// de 50 %, un report gratuit jusqu'a 48 h avant, aucun remboursement de
-// l'acompte. Toute modification doit etre faite aux deux endroits.
+// Les regles affichees ici sont celles de la page /reserver/ : aucun
+// paiement en ligne, reglement au studio, report gratuit jusqu'a 48 h avant.
+// Toute modification doit etre faite aux deux endroits.
 export default function ConditionsReservation() {
   return (
     <>
@@ -40,13 +40,11 @@ export default function ConditionsReservation() {
 
           <div className="mt-10 space-y-8 text-[var(--color-ink-soft)]">
             <section>
-              <h2 className="font-serif text-2xl text-[var(--color-ink)]">Acompte</h2>
+              <h2 className="font-serif text-2xl text-[var(--color-ink)]">Paiement</h2>
               <p className="mt-2 leading-relaxed">
-                La réservation en ligne se fait avec un acompte de 50 % du prix
-                de la prestation, payé en ligne au moment de réserver
-                (carte bancaire, Apple Pay ou Google Pay, par Stripe).
-                L&apos;acompte est déduit du prix de votre prestation : le reste
-                se règle au studio, en espèces ou par carte.
+                La réservation en ligne est gratuite et confirmée tout de suite :
+                rien n&apos;est payé en ligne. La prestation se règle au studio,
+                le jour du rendez-vous, en espèces ou par carte.
               </p>
             </section>
 
@@ -60,16 +58,13 @@ export default function ConditionsReservation() {
                 </a>
                 . Le report ne se fait pas en ligne pour l&apos;instant.
               </p>
-              <p className="mt-3 leading-relaxed">
-                À moins de 48 h du rendez-vous, aucun report n&apos;est plus
-                possible : l&apos;acompte est perdu.
-              </p>
             </section>
 
             <section>
               <h2 className="font-serif text-2xl text-[var(--color-ink)]">Annulation</h2>
               <p className="mt-2 leading-relaxed">
-                En cas d&apos;annulation, l&apos;acompte n&apos;est jamais remboursé.
+                Si vous ne pouvez pas venir, prévenez Manon au moins 48 h avant :
+                le créneau pourra être proposé à une autre cliente.
               </p>
             </section>
 

@@ -12,3 +12,6 @@
 export function estPaiementDeTest(session: string): boolean {
   return session.startsWith("cs_test_");
 }
+
+/** Le rendez-vous confirme, garde par la page de reservation et relu par la page de remerciement. */
+export const CLE_RDV = "mj-rdv-confirme";

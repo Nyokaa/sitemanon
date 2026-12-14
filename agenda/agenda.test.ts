@@ -147,7 +147,7 @@ function monter() {
         getProperties: () => Object.fromEntries(proprietes),
       }),
     },
-    Utilities: { formatDate },
+    Utilities: { formatDate, getUuid: () => `0000000${++n}-aaaa-4bbb-8ccc-dddddddddddd` },
     MailApp: { sendEmail: (m: { to: string; subject: string; body?: string }) => mails.push(m) },
     UrlFetchApp: {
       fetch: (url: string, o?: { method: string; payload?: Record<string, string> }) => {
@@ -305,7 +305,7 @@ describe("reserver", () => {
     // Acompte de 50 % de 85 euros, calcule sur le catalogue : 42,50 euros.
     expect(creation.champs!["line_items[0][price_data][unit_amount]"]).toBe("4250");
     expect(creation.champs!["metadata[total_cents]"]).toBe("8500");
-    expect(r).toMatchObject({ montantCents: 4250, totalCents: 8500, version: 3 });
+    expect(r).toMatchObject({ montantCents: 4250, totalCents: 8500, version: 4 });
     // Et la duree bloquee dans l'agenda est celle du catalogue : 1h30 + 20 min.
     const e = s.evenements[0];
     expect((e.fin.getTime() - e.debut.getTime()) / 60000).toBe(110);
@@ -728,7 +728,7 @@ describe("relances des reservations non finalisees", () => {
   it("une saisie partielle n'ouvre jamais de paiement ni ne bloque de creneau", () => {
     const s = monter();
     const r = s.reserver(partiel());
-    expect(r).toMatchObject({ ok: true, enregistre: true, version: 3 });
+    expect(r).toMatchObject({ ok: true, enregistre: true, version: 4 });
     expect(s.appelsStripe).toHaveLength(0);
     expect(s.evenements).toHaveLength(0);
     expect(s.relances()[0]).toMatchObject({
@@ -836,5 +836,83 @@ describe("relances des reservations non finalisees", () => {
     });
     const tout = JSON.stringify(s.envoisGa4);
     expect(tout).not.toMatch(/lea@exemple|0600000000|06 00 00|Léa|Martin|Test/);
+  });
+});
+
+describe("reservation sans acompte (version 4)", () => {
+  const GA = { ga_client_id: "123456789.1700000000", ga_session_id: "1700000123" };
+  const sansAcompte = (extra: Record<string, unknown> = {}) => ({
+    ...CLIENTE,
+    prestationId: "gel-naturel",
+    debut: lundiProchain(9),
+    sansAcompte: true,
+    ...extra,
+  });
+
+  it("confirme le rendez-vous tout de suite, sans jamais appeler Stripe", () => {
+    const s = monter();
+    const r = s.reserver(sansAcompte({ total: "1 €" }));
+    expect(r).toMatchObject({ ok: true, version: 4, statut: "confirme", totalCents: 9500, prenom: "Léa" });
+    expect(r.id).toMatch(/^rdv_[A-Za-z0-9]+$/);
+    expect(r.url).toBeUndefined();
+    expect(s.appelsStripe).toHaveLength(0);
+    expect(s.evenements).toHaveLength(1);
+    const e = s.evenements[0];
+    expect(e.titre.startsWith("À recopier sur Planity · ")).toBe(true);
+    expect(e.tags.statut).toBe("paye");
+    expect(e.description).toContain("Paiement : au studio");
+    expect(e.description).not.toMatch(/acompte/i);
+  });
+
+  it("previent Manon et envoie une confirmation a la cliente, sans parler d'acompte", () => {
+    const s = monter();
+    s.reserver(sansAcompte());
+    expect(s.mails.map((m) => m.to)).toEqual(["manon@exemple.fr", "lea@exemple.fr"]);
+    expect(s.mails[0].subject).toMatch(/^Nouveau rendez-vous : /);
+    expect(s.mails[0].body).toContain("Planity");
+    const cliente = s.mails[1];
+    expect(cliente.subject).toContain("est confirmé");
+    expect(cliente.body).toContain("95 €, à régler au studio");
+    expect(cliente.body).toContain("06 81 80 59 56");
+    for (const m of s.mails) expect(`${m.subject} ${m.body}`).not.toMatch(/acompte|stripe/i);
+  });
+
+  it("le menage ne libere jamais un rendez-vous sans acompte", () => {
+    const s = monter();
+    s.reserver(sansAcompte());
+    s.evenements[0].cree = new Date(Date.now() - 3600000);
+    s.menage();
+    expect(s.evenements[0].supprime).toBe(false);
+  });
+
+  it("refuse un creneau deja pris", () => {
+    const s = monter();
+    s.reserver(sansAcompte());
+    expect(s.reserver(sansAcompte()).raison).toBe("pris");
+    expect(s.evenements.filter((e) => !e.supprime)).toHaveLength(1);
+  });
+
+  it("envoie booking_confirmed et purchase a GA4, valeur totale, sans acompte", () => {
+    const s = monter();
+    s.proprietes.set("GA4_API_SECRET", "secret-test");
+    const r = s.reserver(sansAcompte(GA));
+    expect(r.ga_serveur).toBe(true);
+    expect(s.envoisGa4).toHaveLength(1);
+    const ev = s.envoisGa4[0].corps.events;
+    expect(ev.map((e: { name: string }) => e.name)).toEqual(["booking_confirmed", "purchase"]);
+    expect(ev[1].params).toMatchObject({ value: 95, currency: "EUR", transaction_id: r.id });
+    expect(ev[1].params.acompte).toBeUndefined();
+  });
+
+  it("efface la demande de relance : un rendez-vous confirme n'est jamais relance", () => {
+    const s = monter();
+    const ID = "a1b2c3d4-e5f6-4789-9abc-def012345678";
+    s.reserver({ action: "relance", relanceId: ID, prenom: "Léa", telephone: "06 00 00 00 00", prestationId: "gel-naturel", debut: lundiProchain(9) });
+    expect(s.relances()).toHaveLength(1);
+    s.reserver(sansAcompte({ relanceId: ID }));
+    expect(s.relances()).toHaveLength(0);
+    s.vieillirRelances(60);
+    s.menage();
+    expect(s.mails.filter((m) => m.subject.startsWith("Réservation non finalisée"))).toHaveLength(0);
   });
 });

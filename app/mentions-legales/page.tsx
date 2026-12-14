@@ -114,10 +114,9 @@ export default function MentionsLegales() {
               <p className="mt-3 leading-relaxed">
                 Lors d&apos;une réservation en ligne, vos coordonnées sont
                 enregistrées dans l&apos;agenda Google de Manon Jeanpert, pour
-                le seul suivi de votre rendez-vous. Le paiement en ligne est
-                traité par Stripe : vos données de carte ne transitent jamais
-                par ce site. Si vous avez accepté les cookies, le début du
-                paiement et la confirmation du rendez-vous (prestation, montant)
+                le seul suivi de votre rendez-vous. Aucun paiement n&apos;est
+                demandé en ligne. Si vous avez accepté les cookies, la
+                confirmation du rendez-vous (prestation, montant)
                 sont aussi transmis à Google Analytics par notre service de
                 réservation, rattachés à votre visite, sans nom, téléphone ni
                 email.

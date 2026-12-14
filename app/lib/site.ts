@@ -126,11 +126,11 @@ export const FAQ = [
   },
   {
     q: "Comment réserver ?",
-    a: "En ligne 24h/24 sur ce site, avec un acompte de 50 % (le reste au studio), ou par téléphone au 06 81 80 59 56.",
+    a: "En ligne 24h/24 sur ce site, sans rien payer en ligne : le rendez-vous est confirmé tout de suite. Ou par téléphone au 06 81 80 59 56.",
   },
   {
     q: "Quels moyens de paiement acceptez-vous ?",
-    a: "Pour une réservation en ligne sur ce site, un acompte de 50 % est payé par carte bancaire, Apple Pay ou Google Pay ; il est déduit du prix de la prestation. Le reste se règle au studio, en espèces ou par carte bancaire. Report gratuit jusqu'à 48 h avant le rendez-vous ; en cas d'annulation, l'acompte n'est pas remboursé.",
+    a: "Tout se règle au studio, le jour du rendez-vous, en espèces ou par carte bancaire. Rien n'est payé en ligne au moment de réserver. Report gratuit jusqu'à 48 h avant le rendez-vous.",
   },
 ];
 

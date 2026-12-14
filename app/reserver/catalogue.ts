@@ -133,7 +133,7 @@ export const PRESTATIONS: Prestation[] = [
     detail: {
       points: ["Vos attentes, votre historique et votre quotidien", "Observation de vos ongles, colorimétrie si vous le souhaitez", "Une recommandation claire : prestation, matière, longueur, forme"],
       inclus: ["Vos attentes : résultat souhaité, longueur, forme, inspirations, occasion particulière, priorité (naturel, résistance, longueur ou esthétique), rythme d'entretien possible.", "Votre historique : poses déjà portées, tenue habituelle, problèmes rencontrés (décollements, casse, ongles amincis, réactions).", "Votre quotidien : métier, sport, contact avec l'eau ou les produits ménagers, habitudes qui fragilisent la pose.", "Les points santé utiles : traitement, changement hormonal récent, inflammation autour d'un ongle.", "L'observation de vos ongles : état de la plaque, surface, peau, bord libre, courbure, forme, pousse.", "La colorimétrie, si vous le souhaitez : les teintes qui vous mettent en valeur."],
-      notes: ["Vous pouvez le réserver seul, ou juste avant votre prestation. Dans ce cas, réservez le diagnostic et la prestation envisagée : l'acompte versé est déduit du prix de la prestation réalisée."],
+      notes: ["Vous pouvez le réserver seul, ou juste avant votre prestation. Dans ce cas, réservez le diagnostic et la prestation envisagée."],
       duree: "30 min",
       gain: "Une recommandation claire sur la bonne prestation, la bonne matière, la longueur et la forme adaptées à vos ongles. Vous évitez une pose qui ne tient pas ou qui les abîme.",
     },

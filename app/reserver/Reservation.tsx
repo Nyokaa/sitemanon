@@ -17,7 +17,6 @@ import {
   PRESTATIONS_PHARES,
   Detail,
   Prestation,
-  acompteCents,
   prestationsVisibles,
   composerPanier,
   formaterDuree,
@@ -34,6 +33,7 @@ import {
   joursOuverts,
 } from "./creneaux";
 import { premierCreneau, relanceUtile, separerNom, separerPhares } from "./parcours";
+import { CLE_RDV } from "./suivi";
 
 type Etape = "prestation" | "creneau" | "coordonnees";
 
@@ -43,11 +43,12 @@ type Agenda =
   | { etat: "pret"; occupations: Intervalle[] };
 
 /**
- * Version du script de l'agenda qui encaisse un acompte. Avant elle, le
- * script encaisse le prix complet : la page garde alors l'ancien affichage,
- * pour que le montant annonce soit toujours celui reellement encaisse.
+ * Version du script de l'agenda qui reserve sans acompte : le rendez-vous
+ * est confirme des le clic, la cliente regle au studio. Une version plus
+ * ancienne ouvrirait un paiement Stripe : la page refuse alors d'envoyer
+ * plutot que de faire payer un acompte qu'elle n'annonce plus.
  */
-const VERSION_ACOMPTE = 2;
+const VERSION_SANS_ACOMPTE = 4;
 
 /**
  * Version du script qui sait garder une saisie partielle. Une version plus
@@ -141,13 +142,12 @@ export function Reservation() {
   const [creneau, setCreneau] = useState<Intervalle | null>(null);
   const [toutVoir, setToutVoir] = useState(false);
   const [form, setForm] = useState({ nomComplet: "", telephone: "", email: "", message: "" });
-  const [conditionsAcceptees, setConditionsAcceptees] = useState(false);
   const [envoi, setEnvoi] = useState<"repos" | "en-cours">("repos");
   const [alerte, setAlerte] = useState<string | null>(null);
   const heuresRef = useRef<HTMLDivElement>(null);
   const continuerRef = useRef<HTMLButtonElement>(null);
 
-  const acompteActif = (versionScript ?? 0) >= VERSION_ACOMPTE;
+  const sansAcompte = (versionScript ?? 0) >= VERSION_SANS_ACOMPTE;
   const relanceActive = (versionScript ?? 0) >= VERSION_RELANCE;
   const derniereRelance = useRef("");
 
@@ -155,15 +155,16 @@ export function Reservation() {
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("prestation");
     const arrivee = id ? trouverPrestation(id) : undefined;
-    // Retour sur la page apres un depart vers Stripe (abandon, retour arriere) :
-    // les evenements mis de cote partent maintenant.
+    // Retour sur la page (retour arriere depuis la confirmation) : les
+    // evenements mis de cote partent maintenant.
     viderEnVol();
     let bouton: string | null = null;
     try {
       bouton = window.sessionStorage.getItem(CLE_ORIGINE_INTERNE);
       window.sessionStorage.removeItem(CLE_ORIGINE_INTERNE);
     } catch {}
-    // Un retour de Stripe (?annule=) n'est pas une nouvelle arrivee : il
+    // Un retour d'une ancienne page de paiement (?annule=, onglet ouvert
+    // avant la fin de l'acompte) n'est pas une nouvelle arrivee : il
     // compterait deux fois la meme visiteuse a l'etape 1.
     const retourStripe = new URLSearchParams(window.location.search).has("annule");
     if (!arrivee?.cachee && !retourStripe) {
@@ -197,8 +198,8 @@ export function Reservation() {
     }
     setMaintenant(new Date());
 
-    // Retour de Stripe sans paiement : on libere tout de suite le creneau
-    // bloque, plutot que d'attendre que la session expire.
+    // Retour d'une ancienne page de paiement Stripe, ouverte avant la fin de
+    // l'acompte : on libere tout de suite le creneau bloque.
     const annule = new URLSearchParams(window.location.search).get("annule");
     if (annule && AGENDA_URL) {
       window.history.replaceState(null, "", window.location.pathname);
@@ -210,7 +211,7 @@ export function Reservation() {
             return;
           }
           trackEvent("reservation_paiement_annule", {});
-          setAlerte("Le paiement a été interrompu et le créneau libéré. Vous pouvez en choisir un nouveau.");
+          setAlerte("La réservation a été interrompue et le créneau libéré. Vous pouvez en choisir un nouveau.");
           recharger();
         })
         .catch(() => {});
@@ -371,21 +372,29 @@ export function Reservation() {
 
   const confirmer = async () => {
     if (!panier || !creneau) return;
-    setEnvoi("en-cours");
     setAlerte(null);
     const suivi = !panier.prestation.cachee;
-    const acompteAffiche = acompteActif ? acompteCents(panier.totalCents) : panier.totalCents;
-    // Mis de cote : si la page part vers Stripe, un envoi direct serait perdu.
+    if (!sansAcompte) {
+      // Ancien script encore en ligne : il ouvrirait un paiement. On n'envoie
+      // rien plutot que de faire payer un acompte qui n'est plus annonce.
+      if (suivi) trackEvent("reservation_erreur", { raison: "script_ancien", prestation: panier.prestation.id });
+      setAlerte(
+        `La réservation en ligne est momentanément indisponible. Appelez-moi ou écrivez-moi sur WhatsApp au ${SITE.phone}, je vous réserve ce créneau.`
+      );
+      return;
+    }
+    setEnvoi("en-cours");
+    // Mis de cote : la page part ensuite vers la confirmation, un envoi
+    // direct serait perdu.
     if (suivi) garderEnVol("reservation_paiement_clic", {
       etape: ETAPES.paiementClic,
       prestation: panier.prestation.id,
       value: panier.totalCents / 100,
       currency: "EUR",
-      acompte: acompteAffiche / 100,
     });
     // Identifiants GA4, seulement si GA4 est charge (cookies acceptes) : le
-    // script les utilise pour envoyer begin_checkout et booking_confirmed
-    // depuis le serveur, rattaches a cette session.
+    // script les utilise pour envoyer booking_confirmed et purchase depuis le
+    // serveur, rattaches a cette session.
     const ga = suivi ? await lireIdsGa4() : null;
     const { prenom, nom } = separerNom(form.nomComplet);
     try {
@@ -394,8 +403,9 @@ export function Reservation() {
         // text/plain : pas de preflight CORS, que Google ne sait pas servir.
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         // Le navigateur dit ce qui est choisi, jamais ce que ca coute : le
-        // script recalcule prix, acompte et duree depuis le catalogue publie.
+        // script recalcule prix et duree depuis le catalogue publie.
         body: JSON.stringify({
+          sansAcompte: true,
           prestationId: panier.prestation.id,
           optionIds: panier.options.map((o) => o.id),
           debut: creneau.debut.toISOString(),
@@ -406,46 +416,29 @@ export function Reservation() {
           message: form.message,
           ga_client_id: ga?.clientId ?? "",
           ga_session_id: ga?.sessionId ?? "",
-          // La meme demande : le script la complete (clic sur payer, page
-          // Stripe ouverte) et l'efface si le paiement est confirme.
-          relanceId: relanceActive && !panier.prestation.cachee ? idRelance() : "",
+          // La meme demande : le script la complete au clic et l'efface des
+          // que le rendez-vous est confirme.
+          relanceId: relanceActive && suivi ? idRelance() : "",
         }),
       });
       const json = await r.json();
-      if (json.ok && json.url) {
-        // Valeur = prix total de la prestation ; l'acompte en parametre.
-        const total = (json.totalCents ?? json.montantCents ?? panier.totalCents) / 100;
-        const acompte = (json.montantCents ?? panier.totalCents) / 100;
-        // Un paiement d'essai ne doit rien apprendre a Meta : ni ici, ni en
-        // Purchase sur la page de remerciement, qui lit ce marqueur.
+      if (json.ok && json.statut === "confirme" && json.id) {
         try {
-          if (panier.prestation.cachee) window.sessionStorage.setItem("mj-paiement-essai", "1");
-          else window.sessionStorage.removeItem("mj-paiement-essai");
+          window.sessionStorage.setItem(
+            CLE_RDV,
+            JSON.stringify({
+              id: json.id,
+              totalCents: json.totalCents ?? panier.totalCents,
+              prestation: json.prestation,
+              prestationId: panier.prestation.id,
+              debut: json.debut,
+              prenom: json.prenom,
+              gaServeur: Boolean(json.ga_serveur),
+              essai: !suivi,
+            })
+          );
         } catch {}
-        if (panier.prestation.cachee) {
-          window.location.href = json.url;
-          return;
-        }
-        trackPixel("InitiateCheckout", {
-          content_ids: [panier.prestation.id],
-          value: total,
-          currency: "EUR",
-          acompte,
-        });
-        // Le script l'a deja envoye a GA4 depuis le serveur : pas de doublon.
-        if (!json.ga_serveur) {
-          garderEnVol("begin_checkout", {
-            prestation: panier.prestation.id,
-            value: total,
-            currency: "EUR",
-            acompte,
-          });
-        }
-        // Le pixel envoie ses evenements en tache de fond : on lui laisse un
-        // instant avant de quitter la page pour Stripe.
-        setTimeout(() => {
-          window.location.href = json.url;
-        }, 300);
+        window.location.href = `/reserver/merci/?rdv=${encodeURIComponent(json.id)}`;
         return;
       } else if (json.raison === "pris") {
         if (suivi) trackEvent("reservation_erreur", { raison: "creneau_pris", prestation: panier.prestation.id });
@@ -470,7 +463,8 @@ export function Reservation() {
         `La réservation n'a pas pu être enregistrée. Réessayez dans un instant, ou appelez-moi au ${SITE.phone}.`
       );
     }
-    // Pas de depart vers Stripe : ce qui a ete mis de cote part tout de suite.
+    // Pas de depart vers la confirmation : ce qui a ete mis de cote part
+    // tout de suite.
     viderEnVol();
     setEnvoi("repos");
   };
@@ -490,12 +484,7 @@ export function Reservation() {
         {formaterDuree(panier.dureeMin)} · {formaterPrix(panier.totalCents)}
         {panier.options.some((o) => o.grille) ? " + nail art réglé au studio" : ""}
       </p>
-      {acompteActif ? (
-        <p className="mt-1 text-[var(--color-ink)]">
-          Acompte en ligne : {formaterPrix(acompteCents(panier.totalCents))} · reste{" "}
-          {formaterPrix(panier.totalCents - acompteCents(panier.totalCents))} au studio
-        </p>
-      ) : null}
+      <p className="mt-1 text-[var(--color-ink)]">Aucun paiement en ligne : vous réglez au studio</p>
     </div>
   ) : null;
 
@@ -667,11 +656,9 @@ export function Reservation() {
             </li>
           ))}
         </ul>
-        {acompteActif ? (
-          <p className="rounded-xl bg-[var(--color-accent)]/10 px-4 py-3 text-sm font-medium text-[var(--color-ink)]">
-            Réservez avec un acompte de 50 %, le reste au studio. Report gratuit jusqu&apos;à 48 h avant.
-          </p>
-        ) : null}
+        <p className="rounded-xl bg-[var(--color-accent)]/10 px-4 py-3 text-sm font-medium text-[var(--color-ink)]">
+          Réservation en ligne, confirmée tout de suite. Rien à payer en ligne : vous réglez au studio. Report gratuit jusqu&apos;à 48 h avant.
+        </p>
       </div>
 
       {fil}
@@ -871,9 +858,6 @@ export function Reservation() {
               value={form.nomComplet}
               onChange={(e) => setForm({ ...form, nomComplet: e.target.value })}
               onBlur={noterSaisie}
-              // L'ancien script exige un nom : tant qu'il tourne, deux mots.
-              pattern={acompteActif ? undefined : "\\s*\\S+\\s+\\S.*"}
-              title={acompteActif ? undefined : "Indiquez votre prénom et votre nom"}
               className={`${champ} sm:col-span-2`}
             />
             <input
@@ -905,47 +889,22 @@ export function Reservation() {
             className={champ}
           />
 
-          {acompteActif ? (
-            <>
-              <p className="text-sm leading-relaxed text-[var(--color-ink-soft)]">
-                L&apos;acompte est déduit du prix de votre prestation. Vous pouvez
-                décaler votre rendez-vous gratuitement jusqu&apos;à 48 h avant en
-                contactant Manon. En cas d&apos;annulation, l&apos;acompte n&apos;est
-                pas remboursé.
-              </p>
-              <label className="flex cursor-pointer items-start gap-3 text-sm text-[var(--color-ink)]">
-                <input
-                  type="checkbox"
-                  required
-                  checked={conditionsAcceptees}
-                  onChange={(e) => setConditionsAcceptees(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-[var(--color-ink)]"
-                />
-                <span>
-                  J&apos;accepte les{" "}
-                  <a
-                    href={CONDITIONS_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline underline-offset-4"
-                  >
-                    conditions de réservation
-                  </a>
-                </span>
-              </label>
-            </>
-          ) : null}
-
           <button type="submit" disabled={envoi === "en-cours"} className={`${bouton} w-full sm:w-auto`}>
-            {envoi === "en-cours"
-              ? "Ouverture du paiement…"
-              : acompteActif
-                ? `Payer l'acompte · ${formaterPrix(acompteCents(panier.totalCents))}`
-                : `Payer et réserver · ${formaterPrix(panier.totalCents)}`}
+            {envoi === "en-cours" ? "Réservation en cours…" : "Confirmer le rendez-vous"}
           </button>
           <p className="text-xs leading-relaxed text-[var(--color-ink)]/55">
-            Paiement sécurisé par Stripe : carte bancaire, Apple Pay ou Google Pay.
-            Le créneau vous est réservé pendant 30 minutes, le temps du paiement.
+            Rien à payer en ligne : vous réglez au studio, en espèces ou par carte. Vous recevez
+            une confirmation par email. Un empêchement ? Prévenez Manon au moins 48 h avant.
+            En confirmant, vous acceptez les{" "}
+            <a
+              href={CONDITIONS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-4"
+            >
+              conditions de réservation
+            </a>
+            .
           </p>
         </form>
       ) : null}
