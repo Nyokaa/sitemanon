@@ -210,8 +210,7 @@ export function Merci() {
         <p className="text-[var(--color-ink-soft)]">
           Je vous attends au {SITE.address.street}, {SITE.address.postalCode}{" "}
           {SITE.address.city}. Une confirmation vous a été envoyée par email. Besoin de
-          décaler ? C&apos;est gratuit jusqu&apos;à 48 h avant : appelez-moi ou écrivez-moi sur
-          WhatsApp au {SITE.phone}.
+          décaler ? Appelez-moi ou écrivez-moi sur WhatsApp au {SITE.phone}.
         </p>
       </div>
     );

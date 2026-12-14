@@ -657,7 +657,7 @@ export function Reservation() {
           ))}
         </ul>
         <p className="rounded-xl bg-[var(--color-accent)]/10 px-4 py-3 text-sm font-medium text-[var(--color-ink)]">
-          Réservation en ligne, confirmée tout de suite. Rien à payer en ligne : vous réglez au studio. Report gratuit jusqu&apos;à 48 h avant.
+          Réservation en ligne, confirmée tout de suite. Rien à payer en ligne : vous réglez au studio.
         </p>
       </div>
 

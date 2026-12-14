@@ -130,7 +130,7 @@ export const FAQ = [
   },
   {
     q: "Quels moyens de paiement acceptez-vous ?",
-    a: "Tout se règle au studio, le jour du rendez-vous, en espèces ou par carte bancaire. Rien n'est payé en ligne au moment de réserver. Report gratuit jusqu'à 48 h avant le rendez-vous.",
+    a: "Tout se règle au studio, le jour du rendez-vous, en espèces ou par carte bancaire. Rien n'est payé en ligne au moment de réserver.",
   },
 ];
 

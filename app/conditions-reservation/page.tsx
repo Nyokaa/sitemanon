@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 // Les regles affichees ici sont celles de la page /reserver/ : aucun
-// paiement en ligne, reglement au studio, report gratuit jusqu'a 48 h avant.
+// paiement en ligne, reglement au studio, prevenir 48 h avant en cas d'empechement.
 // Toute modification doit etre faite aux deux endroits.
 export default function ConditionsReservation() {
   return (
@@ -51,8 +51,8 @@ export default function ConditionsReservation() {
             <section>
               <h2 className="font-serif text-2xl text-[var(--color-ink)]">Report</h2>
               <p className="mt-2 leading-relaxed">
-                Vous pouvez décaler votre rendez-vous gratuitement jusqu&apos;à
-                48 h avant, en contactant Manon par téléphone ou sur WhatsApp au{" "}
+                Pour décaler votre rendez-vous, contactez Manon par téléphone ou
+                sur WhatsApp au{" "}
                 <a href={`tel:${SITE.phoneE164}`} className="underline underline-offset-4">
                   {SITE.phone}
                 </a>
