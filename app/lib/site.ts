@@ -10,8 +10,8 @@ export const SITE = {
     city: "Lyon",
     region: "Auvergne-Rhône-Alpes",
     country: "FR",
-    latitude: 45.774,
-    longitude: 4.852,
+    latitude: 45.7748336,
+    longitude: 4.8428389,
   },
   planityUrl:
     "https://www.planity.com/manon-jeanpert-prothesiste-ongulaire-69006-lyon",
