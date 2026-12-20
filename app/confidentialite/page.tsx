@@ -6,7 +6,7 @@ import { SITE } from "../lib/site";
 export const metadata: Metadata = {
   title: "Politique de confidentialité",
   description:
-    "Données personnelles traitées par le site de Manon Jeanpert, prothésiste ongulaire à Lyon 6 : réservation en ligne, réservations non finalisées, mesure d'audience.",
+    "Données personnelles traitées par le site de Manon Jeanpert, prothésiste ongulaire à Lyon 6 : réservation en ligne, réservations non finalisées, carte de fidélité, mesure d'audience.",
   alternates: { canonical: "/confidentialite/" },
 };
 
@@ -91,6 +91,34 @@ export default function Confidentialite() {
 
             <section>
               <h2 className="font-serif text-2xl text-[var(--color-ink)]">
+                Carte de fidélité
+              </h2>
+              <p className="mt-2">
+                Si vous prenez la carte de fidélité, votre prénom, votre email,
+                votre date d&apos;anniversaire si vous la donnez (jour et mois
+                seulement), vos passages, vos points, vos récompenses et vos
+                parrainages sont enregistrés. Ils servent uniquement à faire
+                fonctionner la carte, à laquelle vous avez choisi d&apos;adhérer.
+              </p>
+              <p className="mt-3">
+                Si vous l&apos;acceptez à l&apos;inscription, Manon Jeanpert peut
+                aussi vous adresser quelques messages sur la carte : votre
+                anniversaire, un rappel quand votre prochain rendez-vous
+                approche, une demande d&apos;avis après une visite. Vous pouvez
+                retirer cet accord à tout moment en le demandant à Manon.
+              </p>
+              <p className="mt-3">
+                Ces données sont hébergées dans l&apos;Union européenne
+                (Cloudflare). La carte elle-même vit dans Apple Wallet ou
+                Google Wallet, sur votre téléphone ; si vous l&apos;ajoutez à
+                Google Wallet, Google en garde une copie liée à votre compte.
+                Votre carte est supprimée automatiquement trois ans après votre
+                dernier passage.
+              </p>
+            </section>
+
+            <section>
+              <h2 className="font-serif text-2xl text-[var(--color-ink)]">
                 Mesure d&apos;audience et publicité
               </h2>
               <p className="mt-2">
@@ -109,8 +137,8 @@ export default function Confidentialite() {
               </h2>
               <p className="mt-2">
                 Les données de réservation sont traitées par Google (agenda,
-                service de réservation, email). Elles ne sont ni vendues ni
-                cédées.
+                service de réservation, email), celles de la carte de fidélité
+                par Cloudflare. Elles ne sont ni vendues ni cédées.
               </p>
             </section>
 
