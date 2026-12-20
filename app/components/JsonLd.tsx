@@ -3,6 +3,11 @@ import { SITE, SERVICES, FAQ } from "@/app/lib/site";
 const SITE_URL = "https://manonjeanpert.com";
 const GBP_CID = "7344988288056538738";
 
+// La fourchette de prix se lit dans la grille : ecrite a la main, elle disait
+// 135 € quand le plus cher etait a 130 €.
+const PRIX = SERVICES.map((s) => parseInt(s.price.replace(/[^\d]/g, ""), 10)).filter((n) => Number.isFinite(n) && n > 0);
+export const FOURCHETTE_PRIX = `€${Math.min(...PRIX)}-€${Math.max(...PRIX)}`;
+
 export function JsonLd() {
   const business = {
     "@context": "https://schema.org",
@@ -14,7 +19,7 @@ export function JsonLd() {
     url: SITE_URL,
     telephone: SITE.phoneE164,
     image: `${SITE_URL}/og.jpg`,
-    priceRange: "€10-€135",
+    priceRange: FOURCHETTE_PRIX,
     inLanguage: "fr-FR",
     currenciesAccepted: "EUR",
     paymentAccepted: "Cash, Credit Card",
@@ -60,7 +65,7 @@ export function JsonLd() {
       "@type": "ReserveAction",
       target: {
         "@type": "EntryPoint",
-        urlTemplate: SITE.planityUrl,
+        urlTemplate: `${SITE_URL}/reserver/`,
         inLanguage: "fr-FR",
         actionPlatform: [
           "http://schema.org/DesktopWebPlatform",
@@ -79,13 +84,6 @@ export function JsonLd() {
         reviewRating: { "@type": "Rating", ratingValue: "5", bestRating: "5" },
         reviewBody:
           "Manon est très professionnelle, agréable, bienveillante. Des produits de qualité, une hygiène irréprochable, le tout dans la bonne humeur — un vrai moment de détente qui fait du bien au cœur.",
-      },
-      {
-        "@type": "Review",
-        author: { "@type": "Person", name: "Cliente Google" },
-        reviewRating: { "@type": "Rating", ratingValue: "5", bestRating: "5" },
-        reviewBody:
-          "Manon est très agréable et fait surtout un très beau travail. Très soignée, le rendu est impeccable. Elle n'a pas hésité à m'arranger pour partir en vacances avec de jolies ongles malgré mes contraintes — c'est très sympa.",
       },
       {
         "@type": "Review",
