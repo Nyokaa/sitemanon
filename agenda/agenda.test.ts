@@ -63,6 +63,7 @@ function monter() {
   const recherches: string[] = [];
   const envoisGa4: { url: string; corps: { client_id: string; events: { name: string; params: Record<string, unknown> }[] } }[] = [];
   let ga4EnPanne = false;
+  const envoisFidelite: { cle: string; rdv: { email: string; date: string }[] }[] = [];
   let n = 0;
 
   const versEvenement = (e: Evt) => ({
@@ -154,6 +155,11 @@ function monter() {
         if (url.endsWith("/reserver/catalogue.json")) {
           return { getContentText: () => CATALOGUE };
         }
+        if (url === "https://fidelite-manon.jeanpertm.workers.dev/agenda/rdv") {
+          const f = o as unknown as { headers: { "x-cle": string }; payload: string };
+          envoisFidelite.push({ cle: f.headers["x-cle"], ...JSON.parse(f.payload) });
+          return reponse(200, { ok: true });
+        }
         if (url.startsWith("https://www.google-analytics.com/mp/collect")) {
           if (ga4EnPanne) throw new Error("GA4 injoignable");
           envoisGa4.push({ url, corps: JSON.parse(o!.payload as unknown as string) });
@@ -210,6 +216,7 @@ function monter() {
   };
 
   return {
+    envoisFidelite,
     envoisGa4,
     ga4Panne: () => (ga4EnPanne = true),
     cache,
@@ -914,5 +921,54 @@ describe("reservation sans acompte (version 4)", () => {
     s.vieillirRelances(60);
     s.menage();
     expect(s.mails.filter((m) => m.subject.startsWith("Réservation non finalisée"))).toHaveLength(0);
+  });
+});
+
+describe("carte de fidelite", () => {
+  const rdv = () => ({ ...CLIENTE, email: "Lea@Exemple.fr", prestationId: "gel-naturel", debut: lundiProchain(9), sansAcompte: true });
+
+  it("n'envoie rien tant que la cle n'est pas posee", () => {
+    const s = monter();
+    s.reserver(rdv());
+    s.menage();
+    expect(s.envoisFidelite).toHaveLength(0);
+  });
+
+  it("previent la carte des la reservation, avec l'email et le jour du rendez-vous", () => {
+    const s = monter();
+    s.proprietes.set("FIDELITE_CLE", "cle-test");
+    s.reserver(rdv());
+    expect(s.envoisFidelite).toHaveLength(1);
+    expect(s.envoisFidelite[0].cle).toBe("cle-test");
+    expect(s.envoisFidelite[0].rdv).toEqual([{ email: "lea@exemple.fr", date: lundiProchain(9).slice(0, 10) }]);
+  });
+
+  it("un rendez-vous supprime de l'agenda disparait de la liste suivante", () => {
+    const s = monter();
+    s.proprietes.set("FIDELITE_CLE", "cle-test");
+    s.reserver(rdv());
+    s.evenements[0].supprime = true;
+    s.menage();
+    expect(s.envoisFidelite.at(-1)!.rdv).toEqual([]);
+  });
+
+  it("le menage n'envoie qu'une fois par heure", () => {
+    const s = monter();
+    s.proprietes.set("FIDELITE_CLE", "cle-test");
+    s.menage();
+    s.menage();
+    expect(s.envoisFidelite).toHaveLength(1);
+  });
+
+  it("ignore un creneau encore en attente de paiement et un evenement sans email", () => {
+    const s = monter();
+    s.proprietes.set("FIDELITE_CLE", "cle-test");
+    const debut = new Date(lundiProchain(14));
+    s.evenements.push(
+      { id: "a", titre: "En attente de paiement · x", debut, fin: debut, description: "Email : x@y.fr", tags: { statut: "attente" }, cree: new Date(), supprime: false },
+      { id: "b", titre: "Rdv tel", debut, fin: debut, description: "Cliente au telephone", tags: {}, cree: new Date(), supprime: false },
+    );
+    (s.contexte.envoyerRdvFidelite_ as (d: Date) => number)(new Date());
+    expect(s.envoisFidelite.at(-1)!.rdv).toEqual([]);
   });
 });

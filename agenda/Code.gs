@@ -81,6 +81,12 @@ var TAG_STATUT = 'statut';
 var PREFIXE_ATTENTE = 'En attente de paiement · ';
 var PREFIXE_PAYE = 'À recopier sur Planity · ';
 
+// Carte de fidelite : la liste des rendez-vous a venir lui est envoyee pour
+// qu'elle ne rappelle pas de reserver a une cliente qui a deja reserve. La cle
+// partagee vit dans la propriete FIDELITE_CLE ; absente, rien n'est envoye.
+var FIDELITE_URL = 'https://fidelite-manon.jeanpertm.workers.dev/agenda/rdv';
+var FIDELITE_HORIZON_JOURS = 120;
+
 // ---------------------------------------------------------------- outils
 
 function agendaParId_(id) {
@@ -919,6 +925,8 @@ function reserverSansAcompte_(r) {
 
   // Rendez-vous confirme : jamais de relance.
   supprimerRelance_(idRelance_(r.corps.relanceId));
+  // Et la carte de fidelite le sait tout de suite, sans attendre le menage.
+  envoyerRdvFidelite_(new Date());
 
   var quand = Utilities.formatDate(r.debut, FUSEAU, "dd/MM/yyyy 'à' HH'h'mm");
   // Les mails et GA4 passent hors du verrou, et un echec ne defait jamais
@@ -1030,6 +1038,13 @@ function menage() {
   // lecture de l'agenda.
   memoriser_();
   traiterRelances_(maintenant);
+  // Une fois par heure suffit : la carte n'envoie ses rappels qu'en journee.
+  var heure = Utilities.formatDate(maintenant, FUSEAU, 'yyyy-MM-dd HH');
+  var proprietes = PropertiesService.getScriptProperties();
+  if (proprietes.getProperty('FIDELITE_ENVOI_HEURE') !== heure) {
+    proprietes.setProperty('FIDELITE_ENVOI_HEURE', heure);
+    envoyerRdvFidelite_(maintenant);
+  }
   surveillerDuree_(new Date() - maintenant);
 }
 
@@ -1098,4 +1113,53 @@ function autoriserInternet() {
 
 function autoriserMail() {
   Logger.log(MailApp.getRemainingDailyQuota());
+}
+
+// ------------------------------------------------------- carte de fidelite
+
+/**
+ * Les rendez-vous a venir qui portent un email (ceux pris sur le site), sous
+ * la forme { email, date AAAA-MM-JJ }. Un creneau encore en attente de
+ * paiement n'est pas un rendez-vous.
+ */
+function rdvAVenir_(maintenant) {
+  var debut = new Date(maintenant.getTime());
+  debut.setHours(0, 0, 0, 0);
+  var fin = new Date(maintenant.getTime() + FIDELITE_HORIZON_JOURS * 86400000);
+  var liste = [];
+  agenda_().getEvents(debut, fin).forEach(function (e) {
+    if (e.getTag(TAG_STATUT) === 'attente') return;
+    var m = /Email\s*:\s*([^\s]+@[^\s]+)/.exec(e.getDescription() || '');
+    if (!m) return;
+    liste.push({ email: m[1].toLowerCase(), date: Utilities.formatDate(e.getStartTime(), FUSEAU, 'yyyy-MM-dd') });
+  });
+  return liste;
+}
+
+/**
+ * Envoie la liste complete : un rendez-vous annule ou deplace dans l'agenda
+ * est ainsi pris en compte au passage suivant. Un echec ne bloque jamais
+ * rien d'autre, la carte retombera simplement sur ses rappels habituels.
+ */
+function envoyerRdvFidelite_(maintenant) {
+  var cle = PropertiesService.getScriptProperties().getProperty('FIDELITE_CLE');
+  if (!cle) return null;
+  try {
+    var r = UrlFetchApp.fetch(FIDELITE_URL, {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { 'x-cle': cle },
+      payload: JSON.stringify({ rdv: rdvAVenir_(maintenant) }),
+      muteHttpExceptions: true,
+    });
+    return r.getResponseCode();
+  } catch (err) {
+    console.error(err);
+    return null;
+  }
+}
+
+/** A lancer a la main depuis l'editeur, pour verifier la liaison : le journal affiche 200. */
+function testerFidelite() {
+  console.log('Carte de fidelite : ' + envoyerRdvFidelite_(new Date()));
 }

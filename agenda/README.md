@@ -142,3 +142,16 @@ l'agenda sous le titre « À recopier sur Planity » : Manon bloque le créneau
 là-bas, puis retire la mention. Dans l'autre sens, un rendez-vous pris sur
 Planity doit être reporté dans l'agenda Google, sans quoi le site le
 proposera encore.
+
+## Carte de fidélité
+
+Une fois par heure (dans le ménage) et juste après chaque réservation, le
+script envoie à la carte de fidélité la liste des rendez-vous à venir qui
+portent un email : `{ email, date }`, rien d'autre. La carte coupe alors les
+rappels « pensez à réserver » des clientes qui ont déjà réservé. La liste est
+envoyée en entier, donc un rendez-vous supprimé ou déplacé dans l'agenda est
+pris en compte au passage suivant.
+
+Mise en service : propriété du script `FIDELITE_CLE`, avec la même valeur que
+le secret `AGENDA_KEY` du Worker `fidelite-manon`. Sans elle, rien n'est
+envoyé. La fonction `testerFidelite` affiche `200` quand la liaison marche.
