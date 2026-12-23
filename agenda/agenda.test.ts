@@ -579,12 +579,41 @@ describe("menage allege et surveille", () => {
   it("un menage lent envoie une alerte a ALERTE_MAIL, une seule fois par jour", () => {
     const s = monter();
     s.proprietes.set("ALERTE_MAIL", "anthony@exemple.fr");
-    s.contexte.SEUIL_MENAGE_MS = -1;
+    s.contexte.SEUIL_JOUR_MS = -1;
+    s.contexte.PASSAGES_MIN = 1;
     s.menage();
     s.menage();
     expect(s.mails).toHaveLength(1);
     expect(s.mails[0].to).toBe("anthony@exemple.fr");
     expect(s.mails[0].subject).toContain("lent");
+  });
+
+  it("un seul passage long ne suffit pas : la projection attend la moyenne du jour", () => {
+    const s = monter();
+    s.contexte.SEUIL_JOUR_MS = -1;
+    for (let i = 0; i < 11; i++) s.menage();
+    expect(s.mails).toHaveLength(0);
+    s.menage();
+    expect(s.mails).toHaveLength(1);
+    expect(s.mails[0].body).toContain("12 passages");
+  });
+
+  it("la projection se fait sur la moyenne, pas sur le dernier passage", () => {
+    const s = monter();
+    // 11 passages de 2 s et un de 26 s : 4 s de moyenne, soit 10 min par jour.
+    const jour = s.contexte.Utilities.formatDate(new Date(), "Europe/Paris", "yyyy-MM-dd");
+    s.proprietes.set("MENAGE_CUMUL", `${jour}|22000|11`);
+    s.contexte.surveillerDuree_(26000);
+    expect(s.mails).toHaveLength(0);
+    expect(s.proprietes.get("MENAGE_CUMUL")).toBe(`${jour}|48000|12`);
+  });
+
+  it("le cumul repart a zero chaque jour", () => {
+    const s = monter();
+    s.proprietes.set("MENAGE_CUMUL", "2000-01-01|99999999|500");
+    s.contexte.surveillerDuree_(1000);
+    expect(s.proprietes.get("MENAGE_CUMUL")).toMatch(/\|1000\|1$/);
+    expect(s.mails).toHaveLength(0);
   });
 
   it("un menage rapide n'envoie rien, mais note sa duree", () => {

@@ -1051,30 +1051,45 @@ function menage() {
 // ------------------------------------------------------------- surveillance
 //
 // Google plafonne le temps quotidien des taches automatiques d'un compte
-// gratuit (environ 90 minutes). Le menage passe 144 fois par jour : au-dela
-// de SEUIL_MENAGE_MS par passage, on approche de la moitie du plafond. Si le
-// plafond etait atteint, Google suspendrait le menage jusqu'au lendemain :
-// la memoire ne serait plus rafraichie et les creneaux non payes ne seraient
-// plus liberes, sans que rien ne le signale. D'ou un mail, un par jour au
-// plus, a l'adresse de la propriete ALERTE_MAIL (celle du compte a defaut).
+// gratuit (environ 90 minutes). Si le plafond etait atteint, Google
+// suspendrait le menage jusqu'au lendemain : la memoire ne serait plus
+// rafraichie et les creneaux non payes ne seraient plus liberes, sans que
+// rien ne le signale. D'ou un mail, un par jour au plus, a l'adresse de la
+// propriete ALERTE_MAIL (celle du compte a defaut).
+//
+// La projection se fait sur la MOYENNE des passages du jour, jamais sur un
+// seul : la relecture complete de 4h et l'envoi horaire a la carte de
+// fidelite rendent certains passages longs par construction, et multiplier
+// l'un d'eux par 144 annoncait une heure par jour qui n'existait pas.
 
-var SEUIL_MENAGE_MS = 20000;
+var PASSAGES_PAR_JOUR = 144;
+var SEUIL_JOUR_MS = 45 * 60000;
+var PASSAGES_MIN = 12;
 
 function surveillerDuree_(dureeMs) {
   var proprietes = PropertiesService.getScriptProperties();
   proprietes.setProperty('MENAGE_DUREE_MS', String(dureeMs));
-  if (dureeMs <= SEUIL_MENAGE_MS) return;
 
   var jour = Utilities.formatDate(new Date(), FUSEAU, 'yyyy-MM-dd');
+  var cumul = (proprietes.getProperty('MENAGE_CUMUL') || '').split('|');
+  var total = cumul[0] === jour ? Number(cumul[1]) || 0 : 0;
+  var passages = cumul[0] === jour ? Number(cumul[2]) || 0 : 0;
+  total += dureeMs;
+  passages += 1;
+  proprietes.setProperty('MENAGE_CUMUL', [jour, total, passages].join('|'));
+
+  if (passages < PASSAGES_MIN) return;
+  var projection = (total / passages) * PASSAGES_PAR_JOUR;
+  if (projection <= SEUIL_JOUR_MS) return;
   if (proprietes.getProperty('ALERTE_ENVOYEE_LE') === jour) return;
 
-  var parJourMin = Math.round((dureeMs * 144) / 60000);
   MailApp.sendEmail({
     to: proprietes.getProperty('ALERTE_MAIL') || CalendarApp.getDefaultCalendar().getId(),
     subject: 'Réservation Manon : le ménage du script devient lent',
     body: [
-      'Le dernier passage du ménage a pris ' + Math.round(dureeMs / 1000) + ' secondes.',
-      'À ce rythme, environ ' + parJourMin + ' minutes par jour, pour un plafond Google d\'environ 90 minutes.',
+      "Aujourd'hui, le ménage a pris " + Math.round(total / 60000) + ' minutes en ' + passages + ' passages,',
+      'soit ' + Math.round(total / passages / 1000) + ' secondes en moyenne.',
+      'À ce rythme, environ ' + Math.round(projection / 60000) + ' minutes par jour, pour un plafond Google d\'environ 90 minutes.',
       '',
       'Si le plafond est atteint, Google suspend le ménage jusqu\'au lendemain : les',
       'disponibilités affichées ne sont plus rafraîchies et les créneaux non payés',
