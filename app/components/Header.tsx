@@ -7,6 +7,7 @@ import { SITE } from "@/app/lib/site";
 
 const NAV = [
   { href: "#prestations", label: "Prestations" },
+  { href: "/abonnement/", label: "Abonnement" },
   { href: "#galerie", label: "Galerie" },
   { href: "#methode", label: "Méthode" },
   { href: "#avis", label: "Avis" },
@@ -39,12 +40,12 @@ export function Header() {
           className="group flex items-center gap-3"
           aria-label="Accueil — Manon Jeanpert"
         >
-          <span className="font-serif text-xl tracking-tight text-[var(--color-ink)] md:text-2xl">
+          <span className="whitespace-nowrap font-serif text-xl tracking-tight text-[var(--color-ink)] md:text-2xl">
             Manon Jeanpert
           </span>
         </a>
 
-        <nav className="hidden items-center gap-8 lg:flex">
+        <nav className="hidden items-center gap-6 lg:flex xl:gap-8">
           {NAV.map((item) => (
             <a
               key={item.href}
@@ -60,7 +61,7 @@ export function Header() {
         <div className="hidden items-center gap-3 md:flex">
           <a
             href={`tel:${SITE.phoneE164}`}
-            className="text-sm text-[var(--color-ink)]/70 hover:text-[var(--color-ink)]"
+            className="whitespace-nowrap text-sm text-[var(--color-ink)]/70 hover:text-[var(--color-ink)] lg:hidden xl:inline"
             aria-label="Appeler Manon"
           >
             {SITE.phone}

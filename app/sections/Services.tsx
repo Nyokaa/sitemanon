@@ -6,6 +6,9 @@ import { Container } from "@/app/components/Container";
 import { SectionHeader } from "@/app/components/SectionHeader";
 import { BookingButton } from "@/app/components/BookingButton";
 import { SERVICES } from "@/app/lib/site";
+import { FORMULES } from "@/app/abonnement/offre";
+
+const ABO_DES = Math.min(...FORMULES.map((f) => f.prixMois));
 
 export function Services() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -133,6 +136,26 @@ export function Services() {
             );
           })}
         </ul>
+
+        <a
+          href="/abonnement/"
+          className="group mt-10 flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-bg-soft)] px-6 py-5 transition-colors hover:border-[var(--color-ink)]/50 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span>
+            <span className="block font-serif text-xl text-[var(--color-ink)]">
+              Une séance par mois, dès {ABO_DES} € par mois
+            </span>
+            <span className="mt-1 block text-sm text-[var(--color-ink-soft)]/85">
+              Semi-permanent ou remplissage gel, avec vos options : composez votre abonnement.
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-2 text-sm font-medium text-[var(--color-accent)]">
+            Simuler mon prix
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="transition-transform group-hover:translate-x-0.5">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </span>
+        </a>
 
         <div className="mt-12 md:hidden">
           <BookingButton
