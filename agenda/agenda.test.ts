@@ -601,9 +601,9 @@ describe("menage allege et surveille", () => {
   it("la projection se fait sur la moyenne, pas sur le dernier passage", () => {
     const s = monter();
     // 11 passages de 2 s et un de 26 s : 4 s de moyenne, soit 10 min par jour.
-    const jour = s.contexte.Utilities.formatDate(new Date(), "Europe/Paris", "yyyy-MM-dd");
+    const jour = formatDate(new Date(), "Europe/Paris", "yyyy-MM-dd");
     s.proprietes.set("MENAGE_CUMUL", `${jour}|22000|11`);
-    s.contexte.surveillerDuree_(26000);
+    (s.contexte.surveillerDuree_ as (ms: number) => void)(26000);
     expect(s.mails).toHaveLength(0);
     expect(s.proprietes.get("MENAGE_CUMUL")).toBe(`${jour}|48000|12`);
   });
@@ -611,7 +611,7 @@ describe("menage allege et surveille", () => {
   it("le cumul repart a zero chaque jour", () => {
     const s = monter();
     s.proprietes.set("MENAGE_CUMUL", "2000-01-01|99999999|500");
-    s.contexte.surveillerDuree_(1000);
+    (s.contexte.surveillerDuree_ as (ms: number) => void)(1000);
     expect(s.proprietes.get("MENAGE_CUMUL")).toMatch(/\|1000\|1$/);
     expect(s.mails).toHaveLength(0);
   });
