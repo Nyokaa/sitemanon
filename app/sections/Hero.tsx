@@ -27,10 +27,7 @@ export function Hero() {
             Studio privé · Lyon 6 · Tête d'Or
           </motion.p>
 
-          <motion.h1
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.05 }}
+          <h1
             className="font-serif text-5xl leading-[0.98] tracking-tight text-[var(--color-ink)] sm:text-6xl md:text-7xl lg:text-[5.5rem]"
           >
             <span className="block text-2xl md:text-3xl lg:text-4xl font-normal not-italic mb-3 text-[var(--color-accent)]">
@@ -43,7 +40,7 @@ export function Hero() {
             pensés pour
             <br />
             votre quotidien.
-          </motion.h1>
+          </h1>
 
           <motion.p
             initial={{ opacity: 0, y: 16 }}
@@ -92,7 +89,7 @@ export function Hero() {
             {[
               "Diagnostic personnalisé",
               "Hygiène irréprochable",
-              "Tenue 3 — 4 semaines",
+              "Tenue 3 à 4 semaines",
             ].map((label) => (
               <li key={label} className="flex items-center gap-2.5">
                 <span className="h-1 w-1 shrink-0 rounded-full bg-[var(--color-accent)]" />
@@ -122,7 +119,7 @@ function HeroVisual() {
 
       <div className="relative h-full w-full overflow-hidden rounded-[2.5rem] border border-[var(--color-line)] shadow-[0_30px_80px_-30px_rgba(44,58,46,0.45)]">
         <Image
-          src={asset("/images/signature.jpeg")}
+          src={asset("/images/signature.webp")}
           alt="Pose signature — manucure écaille tortue avec feuilles d'or"
           fill
           priority
