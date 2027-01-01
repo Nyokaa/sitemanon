@@ -810,6 +810,7 @@ function doPost(e) {
       { description: description }
     );
     evenement.setTag(TAG_STATUT, 'attente');
+    colorer_(evenement);
     retoucherMemoire_(debut, fin, true);
 
     var session;
@@ -918,6 +919,7 @@ function reserverSansAcompte_(r) {
       { description: description }
     );
     evenement.setTag(TAG_STATUT, 'paye');
+    colorer_(evenement);
     retoucherMemoire_(r.debut, r.fin, true);
   } finally {
     verrou.releaseLock();
@@ -1044,8 +1046,94 @@ function menage() {
   if (proprietes.getProperty('FIDELITE_ENVOI_HEURE') !== heure) {
     proprietes.setProperty('FIDELITE_ENVOI_HEURE', heure);
     envoyerRdvFidelite_(maintenant);
+    // Les rendez-vous ecrits a la main prennent leur couleur dans l'heure.
+    try {
+      colorerAgendas_(maintenant);
+    } catch (err) {
+      console.error(err);
+    }
   }
   surveillerDuree_(new Date() - maintenant);
+}
+
+// ------------------------------------------------------------- couleurs
+//
+// Chaque rendez-vous prend la couleur de sa prestation, lue dans le titre :
+// « Tonia remplissage », « Coline semi », « Repas ». Les rendez-vous du site
+// sont colores des leur creation, ceux que Manon ecrit elle-meme au passage
+// horaire du menage.
+//
+// Une couleur choisie a la main n'est JAMAIS ecrasee. Le script retient
+// dans l'etiquette TAG_COULEUR la couleur qu'il a posee : tant que
+// l'evenement la porte encore, il peut la corriger (titre modifie) ; si
+// elle a change, c'est Manon qui l'a choisie, et on n'y touche plus.
+//
+// L'ordre compte : la premiere regle qui correspond gagne. « Depose gel »
+// est une depose, « semi-permanent pieds » est un soin des pieds,
+// « remplissage gel » est un remplissage.
+// Couleurs Google : 1 Lavande, 2 Sauge, 3 Raisin, 4 Flamant, 5 Banane,
+// 6 Mandarine, 7 Paon, 8 Graphite, 9 Myrtille, 10 Basilic, 11 Tomate.
+// Pas de Banane : c'est deja la couleur de l'agenda, elle ne se verrait pas.
+
+var TAG_COULEUR = 'couleur_auto';
+var COULEURS = [
+  { nom: 'depose et soin japonais', couleur: '6', motif: /\bdepose|japonais|cocooning/ },
+  { nom: 'pieds', couleur: '2', motif: /\bpieds?\b|\bpedi/ },
+  { nom: 'remplissage', couleur: '7', motif: /remplissage/ },
+  { nom: 'gel', couleur: '3', motif: /\bgel\b|rallongement|pose complete/ },
+  { nom: 'semi-permanent', couleur: '4', motif: /\bsemi\b/ },
+  { nom: 'epilation et regard', couleur: '1', motif: /epil|sourcil|\bcils\b|teinture|rehaussement|\blevres?\b|menton|visage|narine/ },
+  { nom: 'perso', couleur: '8', motif: /\b(perso|repas|pause|dejeuner|medecin|conges?|vacances)\b/ },
+];
+
+/** Numero de couleur Google pour un titre, ou null si rien ne correspond. */
+function couleurPour_(titre) {
+  var t = String(titre || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  for (var i = 0; i < COULEURS.length; i++) {
+    if (COULEURS[i].motif.test(t)) return COULEURS[i].couleur;
+  }
+  return null;
+}
+
+/** Pose la couleur de la prestation, sans jamais ecraser un choix de Manon. */
+function colorer_(e) {
+  try {
+    var voulue = couleurPour_(e.getTitle());
+    if (!voulue) return false;
+    var actuelle = e.getColor() || '';
+    var posee = e.getTag(TAG_COULEUR);
+    var libre = actuelle === '' || (posee && actuelle === posee);
+    if (!libre || actuelle === voulue) return false;
+    e.setColor(voulue);
+    e.setTag(TAG_COULEUR, voulue);
+    return true;
+  } catch (err) {
+    // Un evenement dont Manon n'est qu'invitee ne se colore pas : tant pis,
+    // il ne doit pas empecher les autres.
+    console.error(err);
+    return false;
+  }
+}
+
+/** Colore les rendez-vous de la semaine passee aux deux prochains mois. */
+function colorerAgendas_(maintenant) {
+  var debut = new Date(maintenant.getTime() - 7 * 86400000);
+  var fin = new Date(maintenant.getTime() + HORIZON_JOURS * 86400000);
+  var n = 0;
+  agendasLus_().forEach(function (id) {
+    agendaParId_(id).getEvents(debut, fin).forEach(function (e) {
+      if (colorer_(e)) n++;
+    });
+  });
+  return n;
+}
+
+/** A lancer a la main depuis l'editeur pour colorer tout de suite. */
+function colorerMaintenant() {
+  console.log('Rendez-vous colores : ' + colorerAgendas_(new Date()));
 }
 
 // ------------------------------------------------------------- surveillance

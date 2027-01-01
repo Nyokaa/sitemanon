@@ -29,6 +29,7 @@ type Evt = {
   tags: Record<string, string>;
   cree: Date;
   supprime: boolean;
+  couleur?: string;
 };
 
 let heureForcee: string | null = null;
@@ -79,6 +80,8 @@ function monter() {
     getDateCreated: () => e.cree,
     getMyStatus: () => "OWNER",
     deleteEvent: () => (e.supprime = true),
+    getColor: () => e.couleur ?? "",
+    setColor: (c: string) => (e.couleur = c),
   });
 
   const perso: Evt[] = [];
@@ -999,5 +1002,84 @@ describe("carte de fidelite", () => {
     );
     (s.contexte.envoyerRdvFidelite_ as (d: Date) => number)(new Date());
     expect(s.envoisFidelite.at(-1)!.rdv).toEqual([]);
+  });
+});
+
+describe("couleurs de l'agenda", () => {
+  const couleur = (s: ReturnType<typeof monter>, titre: string) =>
+    (s.contexte.couleurPour_ as (t: string) => string | null)(titre);
+
+  it("lit la prestation dans les titres reels de Manon", () => {
+    const s = monter();
+    const attendu: [string, string | null][] = [
+      ["Tonia remplissage", "7"],
+      ["Elise semi-permanent", "4"],
+      ["Coline semi", "4"],
+      ["Noelle semi-permanent épilation teinture", "4"],
+      ["Sophie semi-permanent + sourcils épil et teinture", "4"],
+      ["Anita fille Sophie gel rallongement + Nail art", "3"],
+      ["À recopier sur Planity · Gel sur ongles naturels + Baby boomer · Julie Pierre", "3"],
+      ["Remplissage gel · Léa", "7"],
+      ["Dépose gel & soin japonais · Léa", "6"],
+      ["Semi-permanent pieds · Léa", "2"],
+      ["Soin signature pieds + semi-permanent", "2"],
+      ["Épilation sourcils", "1"],
+      ["Teinture cils ou sourcils", "1"],
+      ["Repas", "8"],
+      ["Perso dentiste", "8"],
+      ["Marie", null],
+      ["Diagnostic ongulaire", null],
+    ];
+    for (const [titre, c] of attendu) expect([titre, couleur(s, titre)]).toEqual([titre, c]);
+  });
+
+  it("un rendez-vous pris sur le site est colore des sa creation", () => {
+    const s = monter();
+    s.reserver({ ...CLIENTE, prestationId: "gel-naturel", debut: lundiProchain(9), sansAcompte: true });
+    expect(s.evenements[0].couleur).toBe("3");
+  });
+
+  it("le menage colore les rendez-vous ecrits a la main, des deux agendas", () => {
+    const s = monter();
+    const debut = new Date(lundiProchain(11));
+    const fin = new Date(debut.getTime() + 3600000);
+    const evt = (id: string, titre: string, extra = {}) => ({ id, titre, debut, fin, description: "", tags: {}, cree: new Date(), supprime: false, ...extra });
+    s.evenements.push(evt("a", "Tonia remplissage"), evt("b", "Marie"));
+    s.perso.push(evt("c", "Repas"));
+    s.menage();
+    expect(s.evenements.find((e) => e.id === "a")!.couleur).toBe("7");
+    expect(s.evenements.find((e) => e.id === "b")!.couleur).toBeUndefined();
+    expect(s.perso[0].couleur).toBe("8");
+  });
+
+  it("n'ecrase jamais une couleur choisie a la main", () => {
+    const s = monter();
+    const debut = new Date(lundiProchain(11));
+    s.evenements.push({ id: "a", titre: "Tonia remplissage", debut, fin: debut, description: "", tags: {}, cree: new Date(), supprime: false, couleur: "11" });
+    (s.contexte.colorerAgendas_ as (d: Date) => number)(new Date());
+    expect(s.evenements[0].couleur).toBe("11");
+  });
+
+  it("suit un titre modifie tant que la couleur est celle qu'il a posee", () => {
+    const s = monter();
+    const debut = new Date(lundiProchain(11));
+    s.evenements.push({ id: "a", titre: "Tonia semi", debut, fin: debut, description: "", tags: {}, cree: new Date(), supprime: false });
+    const colorer = () => (s.contexte.colorerAgendas_ as (d: Date) => number)(new Date());
+    colorer();
+    expect(s.evenements[0].couleur).toBe("4");
+    s.evenements[0].titre = "Tonia remplissage";
+    colorer();
+    expect(s.evenements[0].couleur).toBe("7");
+    // Manon choisit le rouge : on n'y touche plus, meme si le titre change.
+    s.evenements[0].couleur = "11";
+    s.evenements[0].titre = "Tonia gel";
+    colorer();
+    expect(s.evenements[0].couleur).toBe("11");
+  });
+
+  it("un evenement qui refuse la couleur n'empeche pas les autres", () => {
+    const s = monter();
+    const e = { getTitle: () => "Tonia remplissage", getColor: () => "", getTag: () => null, setColor: () => { throw new Error("invitee"); }, setTag: () => {} };
+    expect((s.contexte.colorer_ as (e: unknown) => boolean)(e)).toBe(false);
   });
 });
