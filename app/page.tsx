@@ -16,9 +16,12 @@ import { Footer } from "./sections/Footer";
 export default function HomePage() {
   return (
     <>
-      <JsonLd />
       <Header />
       <main>
+        {/* Dans <main>, pas en tete de <body> : place la, React les recreait a
+            l'hydratation et la page portait chaque bloc en double. Google y
+            lisait deux notes pour le meme salon (Search Console, janvier 2027). */}
+        <JsonLd />
         <Hero />
         <TrustStrip />
         <Services />
